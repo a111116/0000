@@ -1,6 +1,11 @@
 name: Doubao plugin DEX round-trip validation
 
 on:
+  push:
+    paths:
+      - '.github/workflows/doubao-plugin-roundtrip.yml'
+      - 'patches/scripts/**'
+      - 'patches/smali/**'
   release:
     types: [published]
   workflow_dispatch:
@@ -148,7 +153,7 @@ jobs:
           unzip -q plugin-original.apk -d rebuilt
           cp classes.dex rebuilt/classes.dex
           rm -f rebuilt/META-INF/*.RSA rebuilt/META-INF/*.DSA rebuilt/META-INF/*.EC rebuilt/META-INF/*.SF rebuilt/META-INF/MANIFEST.MF
-          (cd rebuilt && zip -qr ../plugin-roundtrip-unsigned.apk .)
+          (cd rebuilt && zip -qr -0 ../plugin-roundtrip-unsigned.apk .)
 
           # Build a second, side-by-side diagnostic module with its own package identity.
           unzip -q plugin-original.apk -d rebuilt-debug
@@ -166,7 +171,7 @@ jobs:
           grep -qx 'com.hook.doubaoime.style.DoubaoStyleModule' rebuilt-debug/META-INF/xposed/java_init.list
           cp classes-debug.dex rebuilt-debug/classes.dex
           rm -f rebuilt-debug/META-INF/*.RSA rebuilt-debug/META-INF/*.DSA rebuilt-debug/META-INF/*.EC rebuilt-debug/META-INF/*.SF rebuilt-debug/META-INF/MANIFEST.MF
-          (cd rebuilt-debug && zip -qr ../plugin-drawtrace-debug-unsigned.apk .)
+          (cd rebuilt-debug && zip -qr -0 ../plugin-drawtrace-debug-unsigned.apk .)
           cd ..
 
       - name: Install Android build tools
@@ -192,10 +197,10 @@ jobs:
         run: |
           BUILD_TOOLS="$BUILD_TOOLS_DIR"
           keytool -genkeypair -v -keystore work/roundtrip-test.jks -storepass android -keypass android -alias roundtrip -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Doubao Roundtrip Test"
-          "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-roundtrip-unsigned.apk work/plugin-roundtrip-aligned.apk
+          "$BUILD_TOOLS/zipalign" -P 16 -f 4 work/plugin-roundtrip-unsigned.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-roundtrip-TEST-ONLY.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-roundtrip-TEST-ONLY.apk
-          "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-drawtrace-debug-unsigned.apk work/plugin-drawtrace-debug-aligned.apk
+          "$BUILD_TOOLS/zipalign" -P 16 -f 4 work/plugin-drawtrace-debug-unsigned.apk work/plugin-drawtrace-debug-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-drawtrace-debug-TEST-ONLY.apk work/plugin-drawtrace-debug-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-drawtrace-debug-TEST-ONLY.apk
           {
