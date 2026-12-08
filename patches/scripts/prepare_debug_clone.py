@@ -7,7 +7,7 @@ import struct
 from pathlib import Path
 
 OLD = "com.hook.doubaoime.style"
-NEW = OLD + ".debug17"
+NEW = OLD + ".debug18"
 
 def u16(b, o): return struct.unpack_from("<H", b, o)[0]
 def u32(b, o): return struct.unpack_from("<I", b, o)[0]
