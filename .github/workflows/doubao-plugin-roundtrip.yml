@@ -47,13 +47,28 @@ jobs:
           jar tf work/baksmali.jar >/dev/null
           jar tf work/smali.jar >/dev/null
 
-      - name: Extract and round-trip DEX
+      - name: Disassemble plugin DEX and export hook sources
         run: |
           cd work
           unzip -q plugin-original.apk 'classes*.dex' -d unpacked
           test -s unpacked/classes.dex
           java -jar baksmali.jar disassemble unpacked/classes.dex -o smali
           test -d smali
+          mkdir -p ../output/hook-smali
+          find smali -type f \( -name 'InputTweaksHook*.smali' -o -name 'BlurAndCornerHook*.smali' -o -name 'TransparentHook*.smali' -o -name 'DoubaoStyleModule*.smali' \) -print
+          find smali -type f \( -name 'InputTweaksHook*.smali' -o -name 'BlurAndCornerHook*.smali' -o -name 'TransparentHook*.smali' -o -name 'DoubaoStyleModule*.smali' \) -exec cp --parents {} ../output/hook-smali/ \;
+          test -n "$(find ../output/hook-smali -name '*.smali' -print -quit)"
+          (cd smali && zip -qr ../../output/plugin-smali-source.zip .)
+          {
+            echo "Plugin APK: $ASSET_NAME"
+            echo "DEX: classes.dex"
+            echo "Purpose: source inspection only; no functional patch applied."
+            echo "Target classes exported: InputTweaksHook, BlurAndCornerHook, TransparentHook, DoubaoStyleModule"
+          } > ../output/SMALI_INSPECTION_STATUS.txt
+
+      - name: Overlay reviewed Smali patches and round-trip DEX
+        run: |
+          cd work
           # Overlay future reviewed Smali patches while preserving package paths.
           if [ -d ../patches/smali ]; then
             cp -a ../patches/smali/. smali/
@@ -63,7 +78,6 @@ jobs:
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
           cp classes.dex rebuilt/classes.dex
-          # Remove old APK signing records; the rebuilt APK must be signed again.
           rm -f rebuilt/META-INF/*.RSA rebuilt/META-INF/*.DSA rebuilt/META-INF/*.EC rebuilt/META-INF/*.SF rebuilt/META-INF/MANIFEST.MF
           (cd rebuilt && zip -qr ../plugin-roundtrip-unsigned.apk .)
           cd ..
@@ -82,10 +96,10 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-roundtrip-TEST-ONLY.apk
           echo "WARNING: This is an unmodified DEX round-trip test package, not the Nijing color patch. Do not install it as the finished module." > output/BUILD_STATUS.txt
 
-      - name: Upload validation artifacts
+      - name: Upload validation and source-inspection artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: doubao-plugin-dex-roundtrip-test-only
+          name: doubao-plugin-hook-inspection-and-roundtrip
           path: output/*
           if-no-files-found: error
           retention-days: 7
