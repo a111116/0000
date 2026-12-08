@@ -1,6 +1,11 @@
 name: Doubao plugin DEX round-trip validation
 
 on:
+  push:
+    paths:
+      - '.github/workflows/doubao-plugin-roundtrip.yml'
+      - 'patches/scripts/**'
+      - 'patches/smali/**'
   release:
     types: [published]
   workflow_dispatch:
@@ -21,7 +26,7 @@ jobs:
   dex-roundtrip:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out work branch
+      - name: Check out default branch workflow sources
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -42,12 +47,35 @@ jobs:
           test -s "input/$ASSET_NAME"
           cp "input/$ASSET_NAME" work/plugin-original.apk
 
-      - name: Download smali tools
+      - name: Resolve smali tools and runtime dependencies
         run: |
-          curl -fL --retry 3 -o work/baksmali.jar https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar
-          curl -fL --retry 3 -o work/smali.jar https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar
-          jar tf work/baksmali.jar >/dev/null
-          jar tf work/smali.jar >/dev/null
+          mkdir -p work/lib
+          cat > work/pom.xml <<'POM'
+          <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>local.doubao</groupId><artifactId>smali-tools</artifactId><version>1.0</version>
+            <dependencies>
+              <dependency><groupId>org.smali</groupId><artifactId>baksmali</artifactId><version>2.5.2</version></dependency>
+              <dependency><groupId>org.smali</groupId><artifactId>smali</artifactId><version>2.5.2</version></dependency>
+            </dependencies>
+          </project>
+          POM
+          cat > work/settings.xml <<'SETTINGS'
+          <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+            <mirrors>
+              <mirror>
+                <id>aliyun-central</id>
+                <mirrorOf>*</mirrorOf>
+                <url>https://maven.aliyun.com/repository/public</url>
+              </mirror>
+            </mirrors>
+          </settings>
+          SETTINGS
+          mvn -B -s work/settings.xml -f work/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy-dependencies -DoutputDirectory=lib
+          test -s work/lib/baksmali-2.5.2.jar
+          test -s work/lib/smali-2.5.2.jar
+          jar tf work/lib/baksmali-2.5.2.jar >/dev/null
+          jar tf work/lib/smali-2.5.2.jar >/dev/null
 
       - name: Disassemble plugin DEX and export hook sources
         env:
@@ -56,7 +84,7 @@ jobs:
           cd work
           unzip -q plugin-original.apk 'classes*.dex' -d unpacked
           test -s unpacked/classes.dex
-          java -jar baksmali.jar disassemble unpacked/classes.dex -o smali
+          java -cp 'lib/*' org.jf.baksmali.Main disassemble unpacked/classes.dex -o smali
           test -d smali
           mkdir -p ../output/hook-smali
           find smali -type f \( -name 'InputTweaksHook*.smali' -o -name 'BlurAndCornerHook*.smali' -o -name 'TransparentHook*.smali' -o -name 'DoubaoStyleModule*.smali' \) -print
@@ -70,35 +98,127 @@ jobs:
             echo "Target classes exported: InputTweaksHook, BlurAndCornerHook, TransparentHook, DoubaoStyleModule"
           } > ../output/SMALI_INSPECTION_STATUS.txt
 
+      - name: Fetch reviewed Smali patches from working branch
+        run: |
+          git fetch origin doubao-style-work
+          git checkout FETCH_HEAD -- patches/smali patches/scripts
+
       - name: Overlay reviewed Smali patches and round-trip DEX
         run: |
           cd work
-          # Overlay future reviewed Smali patches while preserving package paths.
           if [ -d ../patches/smali ]; then
             cp -a ../patches/smali/. smali/
           fi
-          java -jar smali.jar assemble smali -o classes.dex
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("smali/com/hook/doubaoime/style/InputTweaksHook.smali")
+          s = p.read_text()
+          needle = "    invoke-direct {p0, p1}, Lcom/hook/doubaoime/style/InputTweaksHook;->installDrawTextFontHook(Ljava/lang/ClassLoader;)V"
+          addition = needle + "\n\n    invoke-static {p1}, Lcom/hook/doubaoime/style/DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V"
+          if s.count(needle) != 1:
+              raise SystemExit(f"Expected exactly one font-hook insertion point, found {s.count(needle)}")
+          p.write_text(s.replace(needle, addition, 1))
+          print("Inserted opt-in draw-trace installer after existing font hook")
+
+          settings = Path("smali/com/hook/doubaoime/style/settings/SettingsActivity.smali")
+          ss = settings.read_text()
+          settings_needle = "    invoke-direct {p0}, Lcom/hook/doubaoime/style/settings/SettingsActivity;->bindViews()V"
+          settings_addition = settings_needle + "\n\n    invoke-static {p0}, Lcom/hook/doubaoime/style/DrawTraceSettings;->install(Landroid/app/Activity;)V"
+          if ss.count(settings_needle) != 1:
+              raise SystemExit(f"Expected exactly one SettingsActivity insertion point, found {ss.count(settings_needle)}")
+          settings.write_text(ss.replace(settings_needle, settings_addition, 1))
+          print("Inserted draw-trace toggle into existing SettingsActivity")
+          PY
+          test -s smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          test -s smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
+          test -s smali/com/hook/doubaoime/style/DrawTraceSettings.smali
+          test -s 'smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
+          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' smali/com/hook/doubaoime/style/InputTweaksHook.smali
+          grep -q 'DrawTraceSettings;->install(Landroid/app/Activity;)V' smali/com/hook/doubaoime/style/settings/SettingsActivity.smali
+          java -cp 'lib/*' org.jf.smali.Main assemble smali -o classes.dex
           test -s classes.dex
+          java -cp 'lib/*' org.jf.baksmali.Main disassemble classes.dex -o verify-smali
+          test -s verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          test -s verify-smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
+          test -s verify-smali/com/hook/doubaoime/style/DrawTraceSettings.smali
+          test -s 'verify-smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
+          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-smali/com/hook/doubaoime/style/InputTweaksHook.smali
+          grep -q 'DrawTraceSettings;->install(Landroid/app/Activity;)V' verify-smali/com/hook/doubaoime/style/settings/SettingsActivity.smali
+          grep -q 'COUNT_RECT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_TEXT10' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_TEXT9' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_GRADIENT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'CAP reached for ' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
           cp classes.dex rebuilt/classes.dex
           rm -f rebuilt/META-INF/*.RSA rebuilt/META-INF/*.DSA rebuilt/META-INF/*.EC rebuilt/META-INF/*.SF rebuilt/META-INF/MANIFEST.MF
-          (cd rebuilt && zip -qr ../plugin-roundtrip-unsigned.apk .)
+          (cd rebuilt && zip -qr -0 ../plugin-roundtrip-unsigned.apk .)
+
+          # Build a second, side-by-side diagnostic module with its own package identity.
+          unzip -q plugin-original.apk -d rebuilt-debug
+          python3 ../patches/scripts/prepare_debug_clone.py smali smali-debug rebuilt-debug/AndroidManifest.xml > ../output/DEBUG_CLONE_STATUS.txt
+          java -cp 'lib/*' org.jf.smali.Main assemble smali-debug -o classes-debug.dex
+          test -s classes-debug.dex
+          java -cp 'lib/*' org.jf.baksmali.Main disassemble classes-debug.dex -o verify-debug-smali
+          grep -q 'com.hook.doubaoime.style.debug' verify-debug-smali/com/hook/doubaoime/style/BuildConfig.smali
+          grep -q 'com.hook.doubaoime.style.debug' verify-debug-smali/com/hook/doubaoime/style/SwipeConfig.smali
+          grep -q 'COUNT_RECT' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_TEXT10' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_TEXT9' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_GRADIENT' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -qx 'com.bytedance.android.doubaoime' rebuilt-debug/META-INF/xposed/scope.list
+          grep -qx 'com.hook.doubaoime.style.DoubaoStyleModule' rebuilt-debug/META-INF/xposed/java_init.list
+          cp classes-debug.dex rebuilt-debug/classes.dex
+          rm -f rebuilt-debug/META-INF/*.RSA rebuilt-debug/META-INF/*.DSA rebuilt-debug/META-INF/*.EC rebuilt-debug/META-INF/*.SF rebuilt-debug/META-INF/MANIFEST.MF
+          (cd rebuilt-debug && zip -qr -0 ../plugin-drawtrace-debug-unsigned.apk .)
           cd ..
 
-      - name: Set up Android build tools
-        uses: android-actions/setup-android@v3
-      - name: Install build tools
-        run: sdkmanager "build-tools;35.0.0"
+      - name: Install Android build tools
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" || test -x "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" || true
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "build-tools;35.0.0"
+          else
+            echo "Android SDK manager not found; will use preinstalled build tools if available"
+          fi
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/zipalign" ]; then
+            BT="$(find "$ANDROID_HOME/build-tools" -type f -name zipalign 2>/dev/null | head -n 1)"
+            test -n "$BT"
+            echo "BUILD_TOOLS_DIR=$(dirname "$BT")" >> "$GITHUB_ENV"
+          else
+            echo "BUILD_TOOLS_DIR=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+          fi
 
       - name: Align and sign round-trip APK
         run: |
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          BUILD_TOOLS="$BUILD_TOOLS_DIR"
           keytool -genkeypair -v -keystore work/roundtrip-test.jks -storepass android -keypass android -alias roundtrip -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Doubao Roundtrip Test"
-          "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-roundtrip-unsigned.apk work/plugin-roundtrip-aligned.apk
+          "$BUILD_TOOLS/zipalign" -P 16 -f 4 work/plugin-roundtrip-unsigned.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-roundtrip-TEST-ONLY.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-roundtrip-TEST-ONLY.apk
-          echo "WARNING: This is an unmodified DEX round-trip test package, not the Nijing color patch. Do not install it as the finished module." > output/BUILD_STATUS.txt
+          "$BUILD_TOOLS/zipalign" -P 16 -f 4 work/plugin-drawtrace-debug-unsigned.apk work/plugin-drawtrace-debug-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-drawtrace-debug-TEST-ONLY.apk work/plugin-drawtrace-debug-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-drawtrace-debug-TEST-ONLY.apk
+          {
+            echo "BUILD: Original-identity round-trip test APK assembled successfully."
+            echo "INCLUDED: opt-in draw trace hooks; per-channel cap is 100 records."
+            echo "NOT INCLUDED: Nijing visual skin/color patch."
+            echo "SIGNATURE: temporary test key; not the release signing key."
+            echo "CAUTION: This artifact shares the original package ID and cannot update the release-signed plugin."
+          } > output/BUILD_STATUS.txt
+          {
+            echo "BUILD: Side-by-side diagnostic clone assembled and signed."
+            echo "PACKAGE: com.hook.doubaoime.style.debug"
+            echo "SCOPE: com.bytedance.android.doubaoime"
+            echo "PROVIDERS: module-specific authorities renamed for the debug package."
+            echo "SIGNATURE CHECK: bypassed only in this diagnostic clone because it uses a temporary test key."
+            echo "INSTALL: intended to coexist with the original plugin; disable the original module in LSPosed while testing to avoid duplicate visual hooks. Do not uninstall the original."
+            echo "CAUTION: TEST-ONLY diagnostic build; not a release module."
+          } > output/DEBUG_CLONE_BUILD_STATUS.txt
 
       - name: Upload validation and source-inspection artifacts
         uses: actions/upload-artifact@v4
