@@ -1,4 +1,4 @@
-name: Doubao plugin DEX round-trip validation
+name: Doubao plugin DEX round-trip validation # diagnostic trace metadata build
 
 on:
   push:
