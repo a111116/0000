@@ -103,6 +103,26 @@
     move-result v4
     invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
     move-result-object v3
+    const-string v4, " textLen="
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v3
+    iget-object v4, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
+    const-string v7, "drawRect"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v7
+    if-eqz v7, :cond_text_length
+    const/4 v10, -0x1
+    goto :goto_text_length
+    :cond_text_length
+    const/4 v10, 0x0
+    aget-object v8, v5, v10
+    if-eqz v8, :goto_text_length
+    check-cast v8, Ljava/lang/String;
+    invoke-virtual {v8}, Ljava/lang/String;->length()I
+    move-result v10
+    :goto_text_length
+    invoke-virtual {v3, v10}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v3
     const-string v4, " args="
     invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
     move-result-object v3
