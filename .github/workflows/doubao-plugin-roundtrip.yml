@@ -1,0 +1,92 @@
+name: Doubao plugin DEX round-trip validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub Release tag containing the uploaded plugin APK
+        required: true
+        default: input-plugin-2.10.12
+      asset_name:
+        description: Exact plugin APK asset filename
+        required: true
+        default: doubao-beautification-2.10.12.apk
+
+permissions:
+  contents: read
+
+jobs:
+  dex-roundtrip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out work branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download plugin APK from this repository's Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          mkdir -p input work output
+          gh release download "$RELEASE_TAG" --repo "$GH_REPO" --pattern "$ASSET_NAME" --dir input
+          test -s "input/$ASSET_NAME"
+          cp "input/$ASSET_NAME" work/plugin-original.apk
+
+      - name: Download smali tools
+        run: |
+          curl -fL --retry 3 -o work/baksmali.jar https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar
+          curl -fL --retry 3 -o work/smali.jar https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar
+          jar tf work/baksmali.jar >/dev/null
+          jar tf work/smali.jar >/dev/null
+
+      - name: Extract and round-trip DEX
+        run: |
+          cd work
+          unzip -q plugin-original.apk 'classes*.dex' -d unpacked
+          test -s unpacked/classes.dex
+          java -jar baksmali.jar disassemble unpacked/classes.dex -o smali
+          test -d smali
+          # Overlay future reviewed Smali patches while preserving package paths.
+          if [ -d ../patches/smali ]; then
+            cp -a ../patches/smali/. smali/
+          fi
+          java -jar smali.jar assemble smali -o classes.dex
+          test -s classes.dex
+          mkdir -p rebuilt
+          unzip -q plugin-original.apk -d rebuilt
+          cp classes.dex rebuilt/classes.dex
+          # Remove old APK signing records; the rebuilt APK must be signed again.
+          rm -f rebuilt/META-INF/*.RSA rebuilt/META-INF/*.DSA rebuilt/META-INF/*.EC rebuilt/META-INF/*.SF rebuilt/META-INF/MANIFEST.MF
+          (cd rebuilt && zip -qr ../plugin-roundtrip-unsigned.apk .)
+          cd ..
+
+      - name: Set up Android build tools
+        uses: android-actions/setup-android@v3
+      - name: Install build tools
+        run: sdkmanager "build-tools;35.0.0"
+
+      - name: Align and sign round-trip APK
+        env:
+          BUILD_TOOLS: ${{ env.ANDROID_HOME }}/build-tools/35.0.0
+        run: |
+          keytool -genkeypair -v -keystore work/roundtrip-test.jks -storepass android -keypass android -alias roundtrip -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Doubao Roundtrip Test"
+          "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-roundtrip-unsigned.apk output/doubao-plugin-roundtrip-TEST-ONLY.apk
+          "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-roundtrip-TEST-ONLY.apk output/doubao-plugin-roundtrip-TEST-ONLY.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-roundtrip-TEST-ONLY.apk
+          echo "WARNING: This is an unmodified DEX round-trip test package, not the Nijing color patch. Do not install it as the finished module." > output/BUILD_STATUS.txt
+
+      - name: Upload validation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: doubao-plugin-dex-roundtrip-test-only
+          path: output/*
+          if-no-files-found: error
+          retention-days: 7
