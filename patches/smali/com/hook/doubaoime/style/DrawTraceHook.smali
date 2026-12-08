@@ -64,7 +64,7 @@
 .end method
 
 .method public afterHookedMethod(Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;)V
-    .registers 13
+    .registers 18
     :try_start_0
     iget-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
     invoke-virtual {v0}, Ljava/util/concurrent/atomic/AtomicInteger;->incrementAndGet()I
@@ -162,6 +162,60 @@
     invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
     move-result-object v4
     invoke-static {v4}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+
+    # Emit compact Rect coordinates separately so LSPosed cannot truncate them.
+    iget-object v11, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
+    const-string v12, "drawText9"
+    invoke-virtual {v11, v12}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v12
+    if-eqz v12, :cond_rect_text10
+    const/4 v12, 0x7
+    goto :goto_rect_index
+    :cond_rect_text10
+    const-string v12, "drawText10"
+    invoke-virtual {v11, v12}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v12
+    if-eqz v12, :goto_done
+    const/16 v12, 0x8
+    :goto_rect_index
+    aget-object v13, v5, v12
+    instance-of v12, v13, Landroid/graphics/Rect;
+    if-eqz v12, :goto_done
+    check-cast v13, Landroid/graphics/Rect;
+    new-instance v14, Ljava/lang/StringBuilder;
+    invoke-direct {v14}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v15, "[DoubaoDrawTrace] RECT "
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v14
+    invoke-virtual {v14, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v14
+    const-string v15, " l="
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v14
+    iget v15, v13, Landroid/graphics/Rect;->left:I
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v14
+    const-string v15, " t="
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v14
+    iget v15, v13, Landroid/graphics/Rect;->top:I
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v14
+    const-string v15, " r="
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v14
+    iget v15, v13, Landroid/graphics/Rect;->right:I
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v14
+    const-string v15, " b="
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v14
+    iget v15, v13, Landroid/graphics/Rect;->bottom:I
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v14
+    invoke-virtual {v14}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v15
+    invoke-static {v15}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
     goto :goto_done
 
     :cond_cap
