@@ -114,6 +114,15 @@ jobs:
               raise SystemExit(f"Expected exactly one font-hook insertion point, found {s.count(needle)}")
           p.write_text(s.replace(needle, addition, 1))
           print("Inserted opt-in draw-trace installer after existing font hook")
+
+          settings = Path("smali/com/hook/doubaoime/style/settings/SettingsActivity.smali")
+          ss = settings.read_text()
+          settings_needle = "    invoke-direct {p0}, Lcom/hook/doubaoime/style/settings/SettingsActivity;->bindViews()V"
+          settings_addition = settings_needle + "\\n\\n    invoke-static {p0}, Lcom/hook/doubaoime/style/DrawTraceSettings;->install(Landroid/app/Activity;)V"
+          if ss.count(settings_needle) != 1:
+              raise SystemExit(f"Expected exactly one SettingsActivity insertion point, found {ss.count(settings_needle)}")
+          settings.write_text(ss.replace(settings_needle, settings_addition, 1))
+          print("Inserted draw-trace toggle into existing SettingsActivity")
           PY
           test -s smali/com/hook/doubaoime/style/DrawTraceHook.smali
           test -s smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
