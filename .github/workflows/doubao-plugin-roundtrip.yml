@@ -161,8 +161,8 @@ jobs:
           java -cp 'lib/*' org.jf.smali.Main assemble smali-debug -o classes-debug.dex
           test -s classes-debug.dex
           java -cp 'lib/*' org.jf.baksmali.Main disassemble classes-debug.dex -o verify-debug-smali
-          grep -q 'com.hook.doubaoime.style.debug' verify-debug-smali/com/hook/doubaoime/style/BuildConfig.smali
-          grep -q 'com.hook.doubaoime.style.debug' verify-debug-smali/com/hook/doubaoime/style/SwipeConfig.smali
+          grep -q 'com.hook.doubaoime.style.debug14' verify-debug-smali/com/hook/doubaoime/style/BuildConfig.smali
+          grep -q 'com.hook.doubaoime.style.debug14' verify-debug-smali/com/hook/doubaoime/style/SwipeConfig.smali
           grep -q 'COUNT_RECT' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_TEXT10' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_TEXT9' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
@@ -212,7 +212,7 @@ jobs:
           } > output/BUILD_STATUS.txt
           {
             echo "BUILD: Side-by-side diagnostic clone assembled and signed."
-            echo "PACKAGE: com.hook.doubaoime.style.debug"
+            echo "PACKAGE: com.hook.doubaoime.style.debug14"
             echo "SCOPE: com.bytedance.android.doubaoime"
             echo "PROVIDERS: module-specific authorities renamed for the debug package."
             echo "SIGNATURE CHECK: bypassed only in this diagnostic clone because it uses a temporary test key."
