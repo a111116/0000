@@ -139,6 +139,11 @@ jobs:
           test -s 'verify-smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
           grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-smali/com/hook/doubaoime/style/InputTweaksHook.smali
           grep -q 'DrawTraceSettings;->install(Landroid/app/Activity;)V' verify-smali/com/hook/doubaoime/style/settings/SettingsActivity.smali
+          grep -q 'COUNT_RECT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_TEXT10' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_TEXT9' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_GRADIENT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'CAP reached for ' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
           cp classes.dex rebuilt/classes.dex
