@@ -55,7 +55,7 @@ jobs:
             </dependencies>
           </project>
           POM
-          mvn -B -f work/pom.xml dependency:copy-dependencies -DoutputDirectory=work/lib
+          mvn -B -f work/pom.xml dependency:copy-dependencies -DoutputDirectory=lib
           test -s work/lib/baksmali-2.5.2.jar
           test -s work/lib/smali-2.5.2.jar
           jar tf work/lib/baksmali-2.5.2.jar >/dev/null
