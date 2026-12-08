@@ -108,14 +108,28 @@ jobs:
           (cd rebuilt && zip -qr ../plugin-roundtrip-unsigned.apk .)
           cd ..
 
-      - name: Set up Android build tools
-        uses: android-actions/setup-android@v3
-      - name: Install build tools
-        run: sdkmanager "build-tools;35.0.0"
+      - name: Install Android build tools
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" || test -x "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" || true
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "build-tools;35.0.0"
+          else
+            echo "Android SDK manager not found; will use preinstalled build tools if available"
+          fi
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/zipalign" ]; then
+            BT="$(find "$ANDROID_HOME/build-tools" -type f -name zipalign 2>/dev/null | head -n 1)"
+            test -n "$BT"
+            echo "BUILD_TOOLS_DIR=$(dirname "$BT")" >> "$GITHUB_ENV"
+          else
+            echo "BUILD_TOOLS_DIR=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+          fi
 
       - name: Align and sign round-trip APK
         run: |
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          BUILD_TOOLS="$BUILD_TOOLS_DIR"
           keytool -genkeypair -v -keystore work/roundtrip-test.jks -storepass android -keypass android -alias roundtrip -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Doubao Roundtrip Test"
           "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-roundtrip-unsigned.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-roundtrip-TEST-ONLY.apk work/plugin-roundtrip-aligned.apk
