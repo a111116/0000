@@ -93,6 +93,11 @@ jobs:
             echo "Target classes exported: InputTweaksHook, BlurAndCornerHook, TransparentHook, DoubaoStyleModule"
           } > ../output/SMALI_INSPECTION_STATUS.txt
 
+      - name: Fetch reviewed Smali patches from working branch
+        run: |
+          git fetch origin doubao-style-work
+          git checkout FETCH_HEAD -- patches/smali
+
       - name: Overlay reviewed Smali patches and round-trip DEX
         run: |
           cd work
