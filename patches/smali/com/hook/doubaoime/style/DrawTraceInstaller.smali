@@ -11,20 +11,14 @@
 .method public static install(Ljava/lang/ClassLoader;)V
     .registers 13
     :try_start_0
-    sget-object v0, Lcom/hook/doubaoime/style/SwipeConfig;->INSTANCE:Lcom/hook/doubaoime/style/SwipeConfig;
-    if-eqz v0, :try_end_0
-    invoke-virtual {v0}, Lcom/hook/doubaoime/style/SwipeConfig;->getPrefs$app()Landroid/content/SharedPreferences;
-    move-result-object v1
-    if-eqz v1, :try_end_0
-    const-string v2, "diag_draw_trace"
-    const/4 v3, 0x0
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
-    move-result v2
-    if-eqz v2, :try_end_0
+    const-string v0, "[DoubaoDrawTrace] INSTALL_BEGIN"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
 
     const-string v2, "com.bytedance.android.input.keyboard.KeyboardView"
     invoke-virtual {p0, v2}, Ljava/lang/ClassLoader;->loadClass(Ljava/lang/String;)Ljava/lang/Class;
     move-result-object v3
+    const-string v0, "[DoubaoDrawTrace] KEYBOARD_VIEW_LOADED"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
     sget-object v4, Lcom/hook/doubaoime/style/HookTargets;->INSTANCE:Lcom/hook/doubaoime/style/HookTargets;
     if-eqz v4, :try_end_0
 
@@ -189,5 +183,11 @@
 
     :catch_all
     move-exception v0
+    const-string v1, "[DoubaoDrawTrace] INSTALL_ERROR "
+    invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
+    move-result-object v2
+    invoke-virtual {v1, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
     return-void
 .end method
