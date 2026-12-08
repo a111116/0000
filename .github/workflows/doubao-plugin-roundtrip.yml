@@ -96,7 +96,7 @@ jobs:
       - name: Fetch reviewed Smali patches from working branch
         run: |
           git fetch origin doubao-style-work
-          git checkout FETCH_HEAD -- patches/smali
+          git checkout FETCH_HEAD -- patches/smali patches/scripts
 
       - name: Overlay reviewed Smali patches and round-trip DEX
         run: |
@@ -149,6 +149,24 @@ jobs:
           cp classes.dex rebuilt/classes.dex
           rm -f rebuilt/META-INF/*.RSA rebuilt/META-INF/*.DSA rebuilt/META-INF/*.EC rebuilt/META-INF/*.SF rebuilt/META-INF/MANIFEST.MF
           (cd rebuilt && zip -qr ../plugin-roundtrip-unsigned.apk .)
+
+          # Build a second, side-by-side diagnostic module with its own package identity.
+          unzip -q plugin-original.apk -d rebuilt-debug
+          python3 ../patches/scripts/prepare_debug_clone.py smali smali-debug rebuilt-debug/AndroidManifest.xml > ../output/DEBUG_CLONE_STATUS.txt
+          java -cp 'lib/*' org.jf.smali.Main assemble smali-debug -o classes-debug.dex
+          test -s classes-debug.dex
+          java -cp 'lib/*' org.jf.baksmali.Main disassemble classes-debug.dex -o verify-debug-smali
+          grep -q 'com.hook.doubaoime.style.debug' verify-debug-smali/com/hook/doubaoime/style/BuildConfig.smali
+          grep -q 'com.hook.doubaoime.style.debug' verify-debug-smali/com/hook/doubaoime/style/SwipeConfig.smali
+          grep -q 'COUNT_RECT' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_TEXT10' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_TEXT9' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_GRADIENT' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -qx 'com.bytedance.android.doubaoime' rebuilt-debug/META-INF/xposed/scope.list
+          grep -qx 'com.hook.doubaoime.style.DoubaoStyleModule' rebuilt-debug/META-INF/xposed/java_init.list
+          cp classes-debug.dex rebuilt-debug/classes.dex
+          rm -f rebuilt-debug/META-INF/*.RSA rebuilt-debug/META-INF/*.DSA rebuilt-debug/META-INF/*.EC rebuilt-debug/META-INF/*.SF rebuilt-debug/META-INF/MANIFEST.MF
+          (cd rebuilt-debug && zip -qr ../plugin-drawtrace-debug-unsigned.apk .)
           cd ..
 
       - name: Install Android build tools
@@ -177,13 +195,25 @@ jobs:
           "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-roundtrip-unsigned.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-roundtrip-TEST-ONLY.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-roundtrip-TEST-ONLY.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-drawtrace-debug-unsigned.apk work/plugin-drawtrace-debug-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-drawtrace-debug-TEST-ONLY.apk work/plugin-drawtrace-debug-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-drawtrace-debug-TEST-ONLY.apk
           {
-            echo "BUILD: Smali patches assembled into classes.dex and packaged successfully."
-            echo "INCLUDED: opt-in DrawTraceHook and DrawTraceInstaller; installer defaults diag_draw_trace to false."
+            echo "BUILD: Original-identity round-trip test APK assembled successfully."
+            echo "INCLUDED: opt-in draw trace hooks; per-channel cap is 100 records."
             echo "NOT INCLUDED: Nijing visual skin/color patch."
-            echo "SIGNATURE: temporary round-trip test key; not the release signing key."
-            echo "CAUTION: TEST-ONLY artifact. Do not treat as the finished module or install over the release plugin."
+            echo "SIGNATURE: temporary test key; not the release signing key."
+            echo "CAUTION: This artifact shares the original package ID and cannot update the release-signed plugin."
           } > output/BUILD_STATUS.txt
+          {
+            echo "BUILD: Side-by-side diagnostic clone assembled and signed."
+            echo "PACKAGE: com.hook.doubaoime.style.debug"
+            echo "SCOPE: com.bytedance.android.doubaoime"
+            echo "PROVIDERS: module-specific authorities renamed for the debug package."
+            echo "SIGNATURE CHECK: bypassed only in this diagnostic clone because it uses a temporary test key."
+            echo "INSTALL: intended to coexist with the original plugin; disable the original module in LSPosed while testing to avoid duplicate visual hooks. Do not uninstall the original."
+            echo "CAUTION: TEST-ONLY diagnostic build; not a release module."
+          } > output/DEBUG_CLONE_BUILD_STATUS.txt
 
       - name: Upload validation and source-inspection artifacts
         uses: actions/upload-artifact@v4
