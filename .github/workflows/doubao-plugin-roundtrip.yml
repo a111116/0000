@@ -212,7 +212,7 @@ jobs:
           } > output/BUILD_STATUS.txt
           {
             echo "BUILD: Side-by-side diagnostic clone assembled and signed."
-            echo "PACKAGE: com.hook.doubaoime.style.debug"
+            echo "PACKAGE: com.hook.doubaoime.style.debug17"
             echo "SCOPE: com.bytedance.android.doubaoime"
             echo "PROVIDERS: module-specific authorities renamed for the debug package."
             echo "SIGNATURE CHECK: bypassed only in this diagnostic clone because it uses a temporary test key."
