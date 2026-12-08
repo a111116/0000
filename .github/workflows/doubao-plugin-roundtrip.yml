@@ -1,6 +1,8 @@
 name: Doubao plugin DEX round-trip validation
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       release_tag:
@@ -32,8 +34,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          ASSET_NAME: ${{ inputs.asset_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.event.release.tag_name }}
+          ASSET_NAME: ${{ inputs.asset_name || 'doubao-beautification-2.10.12.apk' }}
         run: |
           mkdir -p input work output
           gh release download "$RELEASE_TAG" --repo "$GH_REPO" --pattern "$ASSET_NAME" --dir input
@@ -49,7 +51,7 @@ jobs:
 
       - name: Disassemble plugin DEX and export hook sources
         env:
-          ASSET_NAME: ${{ inputs.asset_name }}
+          ASSET_NAME: ${{ inputs.asset_name || 'doubao-beautification-2.10.12.apk' }}
         run: |
           cd work
           unzip -q plugin-original.apk 'classes*.dex' -d unpacked
