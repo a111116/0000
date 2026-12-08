@@ -44,8 +44,8 @@ jobs:
 
       - name: Download smali tools
         run: |
-          curl -fL --retry 3 -o work/baksmali.jar https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar
-          curl -fL --retry 3 -o work/smali.jar https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar
+          curl -fL --retry 3 -o work/baksmali.jar https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2-fat.jar
+          curl -fL --retry 3 -o work/smali.jar https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2-fat.jar
           jar tf work/baksmali.jar >/dev/null
           jar tf work/smali.jar >/dev/null
 
