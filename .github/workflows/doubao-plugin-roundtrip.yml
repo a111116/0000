@@ -115,8 +115,15 @@ jobs:
           p.write_text(s.replace(needle, addition, 1))
           print("Inserted opt-in draw-trace installer after existing font hook")
           PY
+          test -s smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          test -s smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
+          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' smali/com/hook/doubaoime/style/InputTweaksHook.smali
           java -cp 'lib/*' org.jf.smali.Main assemble smali -o classes.dex
           test -s classes.dex
+          java -cp 'lib/*' org.jf.baksmali.Main disassemble classes.dex -o verify-smali
+          test -s verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          test -s verify-smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
+          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-smali/com/hook/doubaoime/style/InputTweaksHook.smali
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
           cp classes.dex rebuilt/classes.dex
@@ -150,7 +157,13 @@ jobs:
           "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-roundtrip-unsigned.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-roundtrip-TEST-ONLY.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-roundtrip-TEST-ONLY.apk
-          echo "WARNING: This is an unmodified DEX round-trip test package, not the Nijing color patch. Do not install it as the finished module." > output/BUILD_STATUS.txt
+          {
+            echo "BUILD: Smali patches assembled into classes.dex and packaged successfully."
+            echo "INCLUDED: opt-in DrawTraceHook and DrawTraceInstaller; installer defaults diag_draw_trace to false."
+            echo "NOT INCLUDED: Nijing visual skin/color patch."
+            echo "SIGNATURE: temporary round-trip test key; not the release signing key."
+            echo "CAUTION: TEST-ONLY artifact. Do not treat as the finished module or install over the release plugin."
+          } > output/BUILD_STATUS.txt
 
       - name: Upload validation and source-inspection artifacts
         uses: actions/upload-artifact@v4
