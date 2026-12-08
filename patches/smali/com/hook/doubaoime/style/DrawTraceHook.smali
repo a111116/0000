@@ -2,31 +2,74 @@
 .super Lcom/hook/doubaoime/style/xp/XC_MethodHook;
 .source "DrawTraceHook.smali"
 
-.field private static final COUNT:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_RECT:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_TEXT10:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_TEXT9:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private final channel:Ljava/lang/String;
+.field private final counter:Ljava/util/concurrent/atomic/AtomicInteger;
 
 .method static constructor <clinit>()V
     .registers 2
     new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
     invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
-    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT:Ljava/util/concurrent/atomic/AtomicInteger;
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_RECT:Ljava/util/concurrent/atomic/AtomicInteger;
+    new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
+    invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_TEXT10:Ljava/util/concurrent/atomic/AtomicInteger;
+    new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
+    invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_TEXT9:Ljava/util/concurrent/atomic/AtomicInteger;
+    new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
+    invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
     return-void
 .end method
 
 .method public constructor <init>(Ljava/lang/String;)V
-    .registers 2
+    .registers 3
     invoke-direct {p0}, Lcom/hook/doubaoime/style/xp/XC_MethodHook;-><init>()V
     iput-object p1, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
+
+    const-string v0, "drawRect"
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :cond_text10
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_RECT:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
+    return-void
+
+    :cond_text10
+    const-string v0, "drawText10"
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :cond_text9
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_TEXT10:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
+    return-void
+
+    :cond_text9
+    const-string v0, "drawText9"
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :cond_gradient
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_TEXT9:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
+    return-void
+
+    :cond_gradient
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
     return-void
 .end method
 
 .method public afterHookedMethod(Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;)V
     .registers 12
     :try_start_0
-    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT:Ljava/util/concurrent/atomic/AtomicInteger;
+    iget-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
     invoke-virtual {v0}, Ljava/util/concurrent/atomic/AtomicInteger;->incrementAndGet()I
     move-result v1
-    const/16 v2, 0xc8
+    const/16 v2, 0x64
     if-gt v1, v2, :cond_cap
 
     new-instance v3, Ljava/lang/StringBuilder;
@@ -102,9 +145,21 @@
     goto :goto_done
 
     :cond_cap
-    const/16 v2, 0xc9
+    const/16 v2, 0x65
     if-ne v1, v2, :goto_done
-    const-string v2, "[DoubaoDrawTrace] CAP reached; further records suppressed"
+    new-instance v2, Ljava/lang/StringBuilder;
+    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v3, "[DoubaoDrawTrace] CAP reached for "
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v2
+    iget-object v3, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v2
+    const-string v3, "; further records suppressed"
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v2
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v2
     invoke-static {v2}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
 
     :goto_done
