@@ -74,12 +74,11 @@ jobs:
         run: sdkmanager "build-tools;35.0.0"
 
       - name: Align and sign round-trip APK
-        env:
-          BUILD_TOOLS: ${{ env.ANDROID_HOME }}/build-tools/35.0.0
         run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           keytool -genkeypair -v -keystore work/roundtrip-test.jks -storepass android -keypass android -alias roundtrip -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Doubao Roundtrip Test"
-          "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-roundtrip-unsigned.apk output/doubao-plugin-roundtrip-TEST-ONLY.apk
-          "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-roundtrip-TEST-ONLY.apk output/doubao-plugin-roundtrip-TEST-ONLY.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 work/plugin-roundtrip-unsigned.apk work/plugin-roundtrip-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks work/roundtrip-test.jks --ks-pass pass:android --key-pass pass:android --out output/doubao-plugin-roundtrip-TEST-ONLY.apk work/plugin-roundtrip-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-roundtrip-TEST-ONLY.apk
           echo "WARNING: This is an unmodified DEX round-trip test package, not the Nijing color patch. Do not install it as the finished module." > output/BUILD_STATUS.txt
 
