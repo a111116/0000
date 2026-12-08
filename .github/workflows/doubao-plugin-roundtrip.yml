@@ -48,6 +48,8 @@ jobs:
           jar tf work/smali.jar >/dev/null
 
       - name: Disassemble plugin DEX and export hook sources
+        env:
+          ASSET_NAME: ${{ inputs.asset_name }}
         run: |
           cd work
           unzip -q plugin-original.apk 'classes*.dex' -d unpacked
