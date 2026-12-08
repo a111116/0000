@@ -227,3 +227,5 @@ jobs:
           path: output/*
           if-no-files-found: error
           retention-days: 7
+
+# Trigger diagnostic rebuild after register-allocation correction.
