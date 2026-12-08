@@ -56,7 +56,7 @@ jobs:
           cd work
           unzip -q plugin-original.apk 'classes*.dex' -d unpacked
           test -s unpacked/classes.dex
-          java -jar baksmali.jar disassemble unpacked/classes.dex -o smali
+          java -cp baksmali.jar org.jf.baksmali.Main disassemble unpacked/classes.dex -o smali
           test -d smali
           mkdir -p ../output/hook-smali
           find smali -type f \( -name 'InputTweaksHook*.smali' -o -name 'BlurAndCornerHook*.smali' -o -name 'TransparentHook*.smali' -o -name 'DoubaoStyleModule*.smali' \) -print
@@ -76,7 +76,7 @@ jobs:
           if [ -d ../patches/smali ]; then
             cp -a ../patches/smali/. smali/
           fi
-          java -jar smali.jar assemble smali -o classes.dex
+          java -cp smali.jar org.jf.smali.Main assemble smali -o classes.dex
           test -s classes.dex
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
