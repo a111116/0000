@@ -20,7 +20,7 @@
     return-void
 .end method
 
-.method protected afterHookedMethod(Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;)V
+.method public afterHookedMethod(Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;)V
     .registers 7
     :try_start_0
     sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT:Ljava/util/concurrent/atomic/AtomicInteger;
