@@ -104,6 +104,17 @@ jobs:
           if [ -d ../patches/smali ]; then
             cp -a ../patches/smali/. smali/
           fi
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("smali/com/hook/doubaoime/style/InputTweaksHook.smali")
+          s = p.read_text()
+          needle = "    invoke-direct {p0, p1}, Lcom/hook/doubaoime/style/InputTweaksHook;->installDrawTextFontHook(Ljava/lang/ClassLoader;)V"
+          addition = needle + "\\n\\n    invoke-static {p1}, Lcom/hook/doubaoime/style/DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V"
+          if s.count(needle) != 1:
+              raise SystemExit(f"Expected exactly one font-hook insertion point, found {s.count(needle)}")
+          p.write_text(s.replace(needle, addition, 1))
+          print("Inserted opt-in draw-trace installer after existing font hook")
+          PY
           java -cp 'lib/*' org.jf.smali.Main assemble smali -o classes.dex
           test -s classes.dex
           mkdir -p rebuilt
