@@ -126,13 +126,19 @@ jobs:
           PY
           test -s smali/com/hook/doubaoime/style/DrawTraceHook.smali
           test -s smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
+          test -s smali/com/hook/doubaoime/style/DrawTraceSettings.smali
+          test -s 'smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
           grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' smali/com/hook/doubaoime/style/InputTweaksHook.smali
+          grep -q 'DrawTraceSettings;->install(Landroid/app/Activity;)V' smali/com/hook/doubaoime/style/settings/SettingsActivity.smali
           java -cp 'lib/*' org.jf.smali.Main assemble smali -o classes.dex
           test -s classes.dex
           java -cp 'lib/*' org.jf.baksmali.Main disassemble classes.dex -o verify-smali
           test -s verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           test -s verify-smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
+          test -s verify-smali/com/hook/doubaoime/style/DrawTraceSettings.smali
+          test -s 'verify-smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
           grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-smali/com/hook/doubaoime/style/InputTweaksHook.smali
+          grep -q 'DrawTraceSettings;->install(Landroid/app/Activity;)V' verify-smali/com/hook/doubaoime/style/settings/SettingsActivity.smali
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
           cp classes.dex rebuilt/classes.dex
