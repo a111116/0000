@@ -42,12 +42,24 @@ jobs:
           test -s "input/$ASSET_NAME"
           cp "input/$ASSET_NAME" work/plugin-original.apk
 
-      - name: Download smali tools
+      - name: Resolve smali tools and runtime dependencies
         run: |
-          curl -fL --retry 3 -o work/baksmali.jar https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2-fat.jar
-          curl -fL --retry 3 -o work/smali.jar https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2-fat.jar
-          jar tf work/baksmali.jar >/dev/null
-          jar tf work/smali.jar >/dev/null
+          mkdir -p work/lib
+          cat > work/pom.xml <<'POM'
+          <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>local.doubao</groupId><artifactId>smali-tools</artifactId><version>1.0</version>
+            <dependencies>
+              <dependency><groupId>org.smali</groupId><artifactId>baksmali</artifactId><version>2.5.2</version></dependency>
+              <dependency><groupId>org.smali</groupId><artifactId>smali</artifactId><version>2.5.2</version></dependency>
+            </dependencies>
+          </project>
+          POM
+          mvn -B -f work/pom.xml dependency:copy-dependencies -DoutputDirectory=work/lib
+          test -s work/lib/baksmali-2.5.2.jar
+          test -s work/lib/smali-2.5.2.jar
+          jar tf work/lib/baksmali-2.5.2.jar >/dev/null
+          jar tf work/lib/smali-2.5.2.jar >/dev/null
 
       - name: Disassemble plugin DEX and export hook sources
         env:
@@ -56,7 +68,7 @@ jobs:
           cd work
           unzip -q plugin-original.apk 'classes*.dex' -d unpacked
           test -s unpacked/classes.dex
-          java -cp baksmali.jar org.jf.baksmali.Main disassemble unpacked/classes.dex -o smali
+          java -cp 'lib/*' org.jf.baksmali.Main disassemble unpacked/classes.dex -o smali
           test -d smali
           mkdir -p ../output/hook-smali
           find smali -type f \( -name 'InputTweaksHook*.smali' -o -name 'BlurAndCornerHook*.smali' -o -name 'TransparentHook*.smali' -o -name 'DoubaoStyleModule*.smali' \) -print
@@ -76,7 +88,7 @@ jobs:
           if [ -d ../patches/smali ]; then
             cp -a ../patches/smali/. smali/
           fi
-          java -cp smali.jar org.jf.smali.Main assemble smali -o classes.dex
+          java -cp 'lib/*' org.jf.smali.Main assemble smali -o classes.dex
           test -s classes.dex
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
