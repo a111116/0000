@@ -6,6 +6,9 @@
 .field private static final COUNT_TEXT10:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private static final COUNT_TEXT9:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private static final COUNT_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_FILL_PATH:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_FILL_ROUND:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_FILL_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private final channel:Ljava/lang/String;
 .field private final counter:Ljava/util/concurrent/atomic/AtomicInteger;
 
@@ -23,6 +26,15 @@
     new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
     invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
     sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
+    new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
+    invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_FILL_PATH:Ljava/util/concurrent/atomic/AtomicInteger;
+    new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
+    invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_FILL_ROUND:Ljava/util/concurrent/atomic/AtomicInteger;
+    new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
+    invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_FILL_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
     return-void
 .end method
 
@@ -54,6 +66,32 @@
     move-result v0
     if-eqz v0, :cond_gradient
     sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_TEXT9:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
+    return-void
+
+    const-string v0, "fillRectPath"
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :cond_fill_round
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_FILL_PATH:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
+    return-void
+
+    :cond_fill_round
+    const-string v0, "fillRectRound"
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :cond_fill_gradient
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_FILL_ROUND:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
+    return-void
+
+    :cond_fill_gradient
+    const-string v0, "fillRectGradient"
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :cond_gradient
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_FILL_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
     iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
     return-void
 
@@ -110,7 +148,12 @@
     const-string v7, "drawRect"
     invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
+    if-nez v7, :cond_no_text_length
+    const-string v7, "fillRect"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    move-result v7
     if-eqz v7, :cond_text_length
+    :cond_no_text_length
     const/4 v10, -0x1
     goto :goto_text_length
     :cond_text_length
@@ -132,10 +175,15 @@
     invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
     if-nez v7, :cond_start_zero
-    const/4 v7, 0x2
-    goto :goto_loop
+    const-string v7, "fillRect"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    move-result v7
+    if-eqz v7, :cond_start_two
     :cond_start_zero
     const/4 v7, 0x0
+    goto :goto_loop
+    :cond_start_two
+    const/4 v7, 0x2
 
     :goto_loop
     if-ge v7, v6, :cond_log
