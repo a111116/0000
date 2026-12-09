@@ -257,45 +257,6 @@
     const/4 v10, 0x0
     invoke-virtual/range {v4 .. v10}, Lcom/hook/doubaoime/style/HookTargets;->hookMethodByNameOrSignature(Ljava/lang/Class;Ljava/lang/String;Ljava/util/List;Lcom/hook/doubaoime/style/xp/XC_MethodHook;Ljava/lang/String;Z)Z
 
-    # Nijing palette hook for the active rounded-rectangle key backgrounds.
-    move-object v5, v3
-    const-string v6, "fillRect"
-    const/4 v7, 0x7
-    new-array v7, v7, [Ljava/lang/String;
-    const/4 v8, 0x0
-    const-string v9, "int"
-    aput-object v9, v7, v8
-    const/4 v8, 0x1
-    aput-object v9, v7, v8
-    const/4 v8, 0x2
-    aput-object v9, v7, v8
-    const/4 v8, 0x3
-    aput-object v9, v7, v8
-    const/4 v8, 0x4
-    aput-object v9, v7, v8
-    const/4 v8, 0x5
-    const-string v9, "float"
-    aput-object v9, v7, v8
-    const/4 v8, 0x6
-    const-string v9, "boolean"
-    aput-object v9, v7, v8
-    invoke-static {v7}, Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
-    move-result-object v7
-    new-instance v8, Lcom/hook/doubaoime/style/KeyFillColorHook;
-    invoke-direct {v8}, Lcom/hook/doubaoime/style/KeyFillColorHook;-><init>()V
-    const-string v9, "NijingKeyFillColor"
-    const/4 v10, 0x0
-    invoke-virtual/range {v4 .. v10}, Lcom/hook/doubaoime/style/HookTargets;->hookMethodByNameOrSignature(Ljava/lang/Class;Ljava/lang/String;Ljava/util/List;Lcom/hook/doubaoime/style/xp/XC_MethodHook;Ljava/lang/String;Z)Z
-    move-result v11
-    if-eqz v11, :key_fill_hook_failed
-    const-string v0, "[NijingKeyFillColor] HOOK_REGISTERED"
-    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
-    goto :key_fill_hook_done
-    :key_fill_hook_failed
-    const-string v0, "[NijingKeyFillColor] HOOK_REGISTER_FAILED"
-    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
-    :key_fill_hook_done
-
     # fillRect — exact original KeyboardView overload
     move-object v5, v3
     const-string v6, "fillRect"
