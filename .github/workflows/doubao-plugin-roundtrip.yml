@@ -143,7 +143,7 @@ jobs:
           test -s verify-smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
           test -s verify-smali/com/hook/doubaoime/style/DrawTraceSettings.smali
           test -s verify-smali/com/hook/doubaoime/style/KeyFillColorHook.smali
-          grep -q 'KeyFillColorHook' verify-smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
+          grep -q 'REWRITE_BEFORE' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           test -s 'verify-smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
           grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-smali/com/hook/doubaoime/style/InputTweaksHook.smali
           grep -q 'DrawTraceSettings;->install(Landroid/app/Activity;)V' verify-smali/com/hook/doubaoime/style/settings/SettingsActivity.smali
