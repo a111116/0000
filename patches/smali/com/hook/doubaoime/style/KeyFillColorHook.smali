@@ -64,7 +64,7 @@
     move-result v2
 
     # Left/right function rails: x=13 or x=983, original cool grey.
-    const v3, -591543608
+    const v3, -4341048
     if-ne v2, v3, :check_blue
     const/16 v6, 0xd
     if-ne v4, v6, :check_right_rail
@@ -78,7 +78,7 @@
 
     :check_blue
     # Enter key: exact observed bottom-right rectangle.
-    const v3, -598768385
+    const v3, -11565825
     if-ne v2, v3, :check_bottom_row
     const/16 v6, 0x3d7
     if-ne v4, v6, :return_void
@@ -89,7 +89,7 @@
 
     :check_bottom_row
     # Bottom row function keys: x=233/385/831 and y=780.
-    const v3, -587202561
+    const v3, -1
     if-ne v2, v3, :return_void
     const/16 v6, 0x30c
     if-ne v5, v6, :return_void
