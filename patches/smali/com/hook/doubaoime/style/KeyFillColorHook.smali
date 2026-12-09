@@ -64,14 +64,7 @@
     goto :store_color
 
     :check_right_rail
-    # Right rail keys.
-    const/16 v6, 0x190
-    if-ne v5, v6, :check_right_rail_second
-    const v2, -65281
-    goto :store_color
-    :check_right_rail_second
-    const/16 v6, 0x183
-    if-ne v5, v6, :check_rails
+    # All other right-side rail keys.
     const v2, -65281
     goto :store_color
 
