@@ -311,6 +311,14 @@
     const-string v7, "fillRect"
     invoke-virtual {v4, v7}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
     move-result v7
+    if-nez v7, :cond_no_text_length
+    const-string v7, "drawShadow"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v7
+    if-nez v7, :cond_no_text_length
+    const-string v7, "drawXYAxisShadow"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v7
     if-eqz v7, :cond_text_length
     :cond_no_text_length
     const/4 v10, -0x1
