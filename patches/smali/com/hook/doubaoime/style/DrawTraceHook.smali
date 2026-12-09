@@ -64,11 +64,12 @@
     const-string v0, "drawText9"
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
-    if-eqz v0, :cond_gradient
+    if-eqz v0, :cond_fill_path
     sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_TEXT9:Ljava/util/concurrent/atomic/AtomicInteger;
     iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
     return-void
 
+    :cond_fill_path
     const-string v0, "fillRectPath"
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
