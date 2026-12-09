@@ -9,6 +9,8 @@
 .field private static final COUNT_FILL_PATH:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private static final COUNT_FILL_ROUND:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private static final COUNT_FILL_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_SHADOW:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static final COUNT_XY_SHADOW:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private static keyRewriteCount:I
 .field private final channel:Ljava/lang/String;
 .field private final counter:Ljava/util/concurrent/atomic/AtomicInteger;
@@ -36,6 +38,12 @@
     new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
     invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
     sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_FILL_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
+    new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
+    invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_SHADOW:Ljava/util/concurrent/atomic/AtomicInteger;
+    new-instance v0, Ljava/util/concurrent/atomic/AtomicInteger;
+    invoke-direct {v0}, Ljava/util/concurrent/atomic/AtomicInteger;-><init>()V
+    sput-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_XY_SHADOW:Ljava/util/concurrent/atomic/AtomicInteger;
     return-void
 .end method
 
@@ -98,6 +106,24 @@
     return-void
 
     :cond_gradient
+    const-string v0, "drawShadow"
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :cond_xy_shadow
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_SHADOW:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
+    return-void
+
+    :cond_xy_shadow
+    const-string v0, "drawXYAxisShadow"
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :cond_gradient_default
+    sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_XY_SHADOW:Ljava/util/concurrent/atomic/AtomicInteger;
+    iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
+    return-void
+
+    :cond_gradient_default
     sget-object v0, Lcom/hook/doubaoime/style/DrawTraceHook;->COUNT_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
     iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
     return-void
@@ -305,6 +331,14 @@
 
     iget-object v4, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
     const-string v7, "drawRect"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v7
+    if-nez v7, :cond_start_zero
+    const-string v7, "drawShadow"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v7
+    if-nez v7, :cond_start_zero
+    const-string v7, "drawXYAxisShadow"
     invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
     if-nez v7, :cond_start_zero
