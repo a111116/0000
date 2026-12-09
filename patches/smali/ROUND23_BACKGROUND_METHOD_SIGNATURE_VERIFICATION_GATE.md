@@ -20,10 +20,18 @@ The original-APK inventory identifies these additional methods as declared direc
 - `drawXYAxisShadow(int, int, int, int, float, float, float, float, int, float, float)`
 - three `fillRect` overloads.
 
-The inventory gives the Java-level parameter types for the two shadow methods, but does
-not provide JVM descriptors or the parameter lists of the three `fillRect` overloads.
-The existing DrawTraceInstaller registers only drawRect/drawText/drawLinerGradientText;
-it contains no fillRect or shadow registrations.
+The JVM descriptors for the two shadow methods can be derived unambiguously from the
+parameter types recorded in ROUND14:
+- `drawShadow`: `(IIIIFFFFIF)V`
+- `drawXYAxisShadow`: `(IIIIFFFFIFF)V`
+
+This descriptor conversion is a direct representation of the documented Java parameter
+lists, not a new inspection of the DEX method table. Their exact runtime argument
+semantics and whether they draw central key backgrounds remain unproven.
+
+ROUND14 does not list the parameter types or JVM descriptors for the three `fillRect`
+overloads. The existing DrawTraceInstaller registers only
+drawRect/drawText/drawLinerGradientText; it contains no fillRect or shadow registrations.
 
 The callback framework supports exact declared-method matching and must continue to use
 the final fallback argument `false`. Existing drawing trace callbacks are observational
@@ -31,25 +39,27 @@ and have bounded independent counters.
 
 ## Evidence gap
 
-The original APK/DEX is not present in the current repository tree. A search of the
-available Library entries found the previously prepared theme-resource documentation,
-but did not return the original APK. Therefore this round cannot independently inspect
-the KeyboardView DEX method table or confirm the three fillRect overload descriptors.
+The original APK/DEX is not present in the current repository tree or available mounted
+files in this working session. A search of the available Library entries found the
+previously prepared theme-resource documentation, but did not return the original APK.
+Therefore this round cannot independently inspect the KeyboardView DEX method table or
+confirm the three fillRect overload descriptors.
 
-A Java-style parameter list in an inventory is not a substitute for an exact DEX/JVM
-descriptor. Do not guess fillRect overload signatures, parameter ordering, or argument
-meaning. Do not add executable hooks until the exact signatures are read from the
-original target class.
+Do not guess fillRect overload signatures, parameter ordering, or argument meaning.
+Do not add executable hooks until the exact signatures are read from the original
+target class. For the shadow methods, the descriptors above are known, but method-body
+inspection is still needed to determine argument semantics before logging selected
+fields or claiming these methods paint key surfaces.
 
 ## Next safe step
 
 Obtain the original APK's `classes2.dex` (or a complete decompiled KeyboardView.smali
-for the exact app version), then inspect the declared method definitions for:
+for the exact app version), then inspect the declared method definitions and bodies for:
 1. all three `fillRect` overloads;
 2. `drawShadow`;
 3. `drawXYAxisShadow`.
 
-Record each exact descriptor and method body/argument semantics. Only then add a
+Record each exact descriptor and method-body argument semantics. Only then add a
 separate opt-in, after-hook diagnostic channel with:
 - one independent atomic counter per method/overload;
 - a hard record cap and one cap marker;
