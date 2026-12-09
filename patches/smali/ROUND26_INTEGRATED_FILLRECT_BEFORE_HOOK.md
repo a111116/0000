@@ -1,24 +1,22 @@
-# Round 26 — integrate palette rewrite into the active fillRect hook
+# Round 27 — Nijing resource palette on the proven Round 26 hook
 
-## Runtime evidence
-The 2026-12-09 20:42 LSPosed capture shows:
-- `fillRectRound` after-callbacks execute in the target process.
-- `NijingKeyFillColor HOOK_REGISTERED` is logged.
-- No `NijingKeyFillColor CALL` or `REWRITE` callback is observed.
-- The key geometry remains the previously mapped 1200x978 layout.
+## Source-derived palette
+Values are read from the uploaded `doubao158_nijing_resource_overlay.zip`:
+- Keyboard background `bj.png`: opaque RGB(246,246,246), ARGB `0xFFF6F6F6`.
+- Default key `9zm.png`: opaque white `0xFFFFFFFF` (left unchanged).
+- Function-key assets `9123.png`, `9sc.png`, `9cs.png`, `9s0.png`, `9fu.png`: opaque RGB(232,232,232), ARGB `0xFFE8E8E8`.
+- Enter asset `9hc.png`: opaque RGB(210,210,210), ARGB `0xFFD2D2D2`.
+- Pressed assets `9123a.png`, `9sca.png`, `9hca.png`, `9kga.png`: primary opaque fill RGB(72,81,92), ARGB `0xFF48515C`.
+- Space asset `9kg.png`: primary opaque fill RGB(232,232,232), with the embedded SPACE lettering in blue.
 
-## Change
-Move the diagnostic color rewrite into `DrawTraceHook.beforeHookedMethod`, gated to the existing `fillRectRound` channel. This ensures the rewrite is part of the same hook registration already proven to execute. Remove the separate palette-hook registration from `DrawTraceInstaller`.
+## Runtime mapping
+Keep the proven Round 26 `DrawTraceHook.beforeHookedMethod` integration and replace diagnostic colors:
+- Background rectangle at x=0,y=0 → `0xFFF6F6F6`.
+- Enter rectangle at x=983,y=583 → `0xFFD2D2D2`.
+- Left rail x=13, right function rail x=983, and bottom function rectangles at y=780 with x=233/385/831 → `0xFFE8E8E8`.
+- Main letter keys remain native white.
 
-The callback mutates the copied argument array before `XpHooker` calls `Chain.proceed(args)`. The `XpHooker` implementation compares the callback args with the original and forwards the modified array when changed.
+This is a color-only first pass. The PNG assets also contain shadows, rounded-corner masks, pressed-state artwork, and embedded space lettering; those details are not reproduced by a flat fill-color hook. Pressed-state and icon/text styling require separate verified drawing paths.
 
-## Diagnostic mapping
-- Enter key at x=983,y=583: green `0xFF00FF00`
-- Other right rail keys: magenta `0xFFFF00FF`
-- Left rail at x=13: magenta `0xFFFF00FF`
-- Bottom function keys at y=780 and x=233/385/831: yellow `0xFFFFFF00`
-
-These are diagnostic colors only, not the final theme palette.
-
-## Validation gate
-Do not distribute/install until the DEX round-trip workflow succeeds and the rebuilt APK is inspected for the before-callback method, the rewrite log string, and removal of the duplicate installer registration.
+## Validation
+The updated Smali must assemble and pass the existing DEX round-trip workflow. Runtime appearance still requires a user-device check; successful build is not proof of visual correctness.
