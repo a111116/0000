@@ -148,6 +148,9 @@ jobs:
           grep -q 'COUNT_TEXT10' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_TEXT9' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_GRADIENT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_FILL_PATH' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_FILL_ROUND' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'COUNT_FILL_GRADIENT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'CAP reached for ' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
