@@ -82,9 +82,10 @@
 
     :return_void
     return-void
+    :try_end_0
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_all
 
     :catch_all
     move-exception v0
     return-void
-    :try_end_0
 .end method
