@@ -9,6 +9,7 @@
 .field private static final COUNT_FILL_PATH:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private static final COUNT_FILL_ROUND:Ljava/util/concurrent/atomic/AtomicInteger;
 .field private static final COUNT_FILL_GRADIENT:Ljava/util/concurrent/atomic/AtomicInteger;
+.field private static keyRewriteCount:I
 .field private final channel:Ljava/lang/String;
 .field private final counter:Ljava/util/concurrent/atomic/AtomicInteger;
 
@@ -101,6 +102,121 @@
     iput-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
     return-void
 .end method
+
+
+.method public beforeHookedMethod(Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;)V
+    .locals 10
+    :try_start_key
+    iget-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
+    const-string v1, "fillRectRound"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :key_done
+
+    invoke-virtual {p1}, Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;->getArgs()[Ljava/lang/Object;
+    move-result-object v2
+    array-length v3, v2
+    const/4 v1, 0x7
+    if-ne v3, v1, :key_done
+
+    const/4 v1, 0x0
+    aget-object v4, v2, v1
+    instance-of v3, v4, Ljava/lang/Integer;
+    if-eqz v3, :key_done
+    check-cast v4, Ljava/lang/Integer;
+    invoke-virtual {v4}, Ljava/lang/Integer;->intValue()I
+    move-result v4
+
+    const/4 v1, 0x1
+    aget-object v5, v2, v1
+    instance-of v3, v5, Ljava/lang/Integer;
+    if-eqz v3, :key_done
+    check-cast v5, Ljava/lang/Integer;
+    invoke-virtual {v5}, Ljava/lang/Integer;->intValue()I
+    move-result v5
+
+    const/4 v1, 0x4
+    aget-object v6, v2, v1
+    instance-of v3, v6, Ljava/lang/Integer;
+    if-eqz v3, :key_done
+
+    # Diagnostic color map, applied in the BEFORE callback of the existing trace hook.
+    const/16 v7, 0x3d7
+    if-ne v4, v7, :key_left
+    const/16 v7, 0x247
+    if-ne v5, v7, :key_right_rail
+    const v8, -16711936
+    goto :key_store
+
+    :key_right_rail
+    const v8, -65281
+    goto :key_store
+
+    :key_left
+    const/16 v7, 0xd
+    if-ne v4, v7, :key_bottom
+    const v8, -65281
+    goto :key_store
+
+    :key_bottom
+    const/16 v7, 0x30c
+    if-ne v5, v7, :key_done
+    const/16 v7, 0xe9
+    if-eq v4, v7, :key_bottom_match
+    const/16 v7, 0x181
+    if-eq v4, v7, :key_bottom_match
+    const/16 v7, 0x33f
+    if-ne v4, v7, :key_done
+    :key_bottom_match
+    const v8, -256
+
+    :key_store
+    invoke-static {v8}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v9
+    const/4 v1, 0x4
+    aput-object v9, v2, v1
+
+    sget v1, Lcom/hook/doubaoime/style/DrawTraceHook;->keyRewriteCount:I
+    add-int/lit8 v1, v1, 0x1
+    sput v1, Lcom/hook/doubaoime/style/DrawTraceHook;->keyRewriteCount:I
+    const/16 v3, 0x28
+    if-gt v1, v3
+    const-string v3, "[NijingKeyFillColor] REWRITE_BEFORE x="
+    invoke-static {v4}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
+    move-result-object v6
+    invoke-virtual {v3, v6}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v3
+    const-string v6, " y="
+    invoke-virtual {v3, v6}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v3
+    invoke-static {v5}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
+    move-result-object v6
+    invoke-virtual {v3, v6}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v3
+    const-string v6, " color="
+    invoke-virtual {v3, v6}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v3
+    invoke-static {v8}, Ljava/lang/Integer;->toHexString(I)Ljava/lang/String;
+    move-result-object v6
+    invoke-virtual {v3, v6}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v3
+    invoke-static {v3}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+
+    :key_done
+    :try_end_key
+    return-void
+    .catch Ljava/lang/Throwable; {:try_start_key .. :try_end_key} :key_catch
+    :key_catch
+    move-exception v0
+    const-string v1, "[NijingKeyFillColor] BEFORE_ERROR "
+    invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
+    move-result-object v2
+    invoke-virtual {v1, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    return-void
+.end method
+
 
 .method public afterHookedMethod(Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;)V
     .locals 13
