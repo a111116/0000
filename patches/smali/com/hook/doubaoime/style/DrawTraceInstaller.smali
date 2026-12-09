@@ -347,6 +347,15 @@
     const-string v9, "DoubaoDrawTrace"
     const/4 v10, 0x0
     invoke-virtual/range {v4 .. v10}, Lcom/hook/doubaoime/style/HookTargets;->hookMethodByNameOrSignature(Ljava/lang/Class;Ljava/lang/String;Ljava/util/List;Lcom/hook/doubaoime/style/xp/XC_MethodHook;Ljava/lang/String;Z)Z
+    move-result v11
+    if-eqz v11, :shadow_register_failed
+    const-string v0, "[DoubaoDrawTrace] REGISTER_OK drawShadow"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    goto :shadow_register_logged
+    :shadow_register_failed
+    const-string v0, "[DoubaoDrawTrace] REGISTER_FAILED drawShadow"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    :shadow_register_logged
 
     # drawXYAxisShadow exact signature from original KeyboardView DEX
     move-object v5, v3
@@ -394,6 +403,15 @@
     const-string v9, "DoubaoDrawTrace"
     const/4 v10, 0x0
     invoke-virtual/range {v4 .. v10}, Lcom/hook/doubaoime/style/HookTargets;->hookMethodByNameOrSignature(Ljava/lang/Class;Ljava/lang/String;Ljava/util/List;Lcom/hook/doubaoime/style/xp/XC_MethodHook;Ljava/lang/String;Z)Z
+    move-result v11
+    if-eqz v11, :xy_shadow_register_failed
+    const-string v0, "[DoubaoDrawTrace] REGISTER_OK drawXYAxisShadow"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    goto :xy_shadow_register_logged
+    :xy_shadow_register_failed
+    const-string v0, "[DoubaoDrawTrace] REGISTER_FAILED drawXYAxisShadow"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    :xy_shadow_register_logged
 
     :try_end_0
     .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_all
