@@ -180,7 +180,7 @@
     add-int/lit8 v1, v1, 0x1
     sput v1, Lcom/hook/doubaoime/style/DrawTraceHook;->keyRewriteCount:I
     const/16 v3, 0x28
-    if-gt v1, v3
+    if-gt v1, v3, :key_done
     const-string v3, "[NijingKeyFillColor] REWRITE_BEFORE x="
     invoke-static {v4}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
     move-result-object v6
