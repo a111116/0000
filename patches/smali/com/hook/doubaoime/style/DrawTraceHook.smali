@@ -240,7 +240,7 @@
     iget-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->counter:Ljava/util/concurrent/atomic/AtomicInteger;
     invoke-virtual {v0}, Ljava/util/concurrent/atomic/AtomicInteger;->incrementAndGet()I
     move-result v1
-    const/16 v2, 0x64
+    const/16 v2, 0x1f4
     if-gt v1, v2, :cond_cap
 
     new-instance v3, Ljava/lang/StringBuilder;
@@ -400,7 +400,7 @@
     goto :goto_done
 
     :cond_cap
-    const/16 v2, 0x65
+    const/16 v2, 0x1f5
     if-ne v1, v2, :goto_done
     new-instance v2, Ljava/lang/StringBuilder;
     invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
