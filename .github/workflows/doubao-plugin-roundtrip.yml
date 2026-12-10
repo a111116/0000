@@ -102,14 +102,47 @@ jobs:
           fi
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("smali/com/hook/doubaoime/style/DoubaoIMEStyleHook.smali")
-          s = p.read_text()
-          needle = "    :try_start_17"
-          addition = needle + "\n\n    invoke-static {p2}, Lcom/hook/doubaoime/style/DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V"
-          if s.count(needle) != 1:
-              raise SystemExit(f"Expected exactly one early package-hook insertion point, found {s.count(needle)}")
-          p.write_text(s.replace(needle, addition, 1))
-          print("Installed draw-trace at the start of target package initialization")
+          module = Path("smali/com/hook/doubaoime/style/DoubaoStyleModule.smali")
+          ms = module.read_text()
+          method_start = ms.find(".method public onPackageReady(Lio/github/libxposed/api/XposedModuleInterface$PackageReadyParam;)V")
+          if method_start < 0:
+              raise SystemExit("onPackageReady method not found")
+          method_end = ms.find(".end method", method_start)
+          if method_end < 0:
+              raise SystemExit("onPackageReady method end not found")
+          method = ms[method_start:method_end]
+
+          entry = "    .registers 6\\n"
+          entry_add = entry + '\\n    const-string v0, "[DoubaoRound34] PACKAGE_READY_ENTER"\\n    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n'
+          if method.count(entry) != 1:
+              raise SystemExit("Expected one register declaration in onPackageReady")
+          method = method.replace(entry, entry_add, 1)
+
+          first_gate = "    if-nez v0, :cond_a\\n"
+          first_add = first_gate + '    const-string v1, "[DoubaoRound34] FIRST_PACKAGE_FALSE"\\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n'
+          if method.count(first_gate) != 1:
+              raise SystemExit("Expected first-package gate in onPackageReady")
+          method = method.replace(first_gate, first_add, 1)
+          first_label = "    :cond_a\\n"
+          first_label_add = first_label + '    const-string v1, "[DoubaoRound34] FIRST_PACKAGE_TRUE"\\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n'
+          if method.count(first_label) != 1:
+              raise SystemExit("Expected first-package true branch in onPackageReady")
+          method = method.replace(first_label, first_label_add, 1)
+
+          package_result = "    move-result-object v0\\n\\n    .line 15"
+          package_add = package_result.replace("    .line 15", '    const-string v1, "[DoubaoRound34] PACKAGE_READY name="\\n    invoke-virtual {v1, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;\\n    move-result-object v1\\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n\\n    .line 15')
+          if method.count(package_result) != 1:
+              raise SystemExit("Expected package-name result in onPackageReady")
+          method = method.replace(package_result, package_add, 1)
+
+          callsite = "    invoke-virtual {v1, v0, p1}, Lcom/hook/doubaoime/style/DoubaoIMEStyleHook;->handlePackage(Ljava/lang/String;Ljava/lang/ClassLoader;)V"
+          callsite_add = '    const-string v2, "[DoubaoRound34] INSTALL_CALLSITE"\\n    invoke-static {v2}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n    invoke-static {p1}, Lcom/hook/doubaoime/style/DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V\\n' + callsite
+          if method.count(callsite) != 1:
+              raise SystemExit("Expected exactly one handlePackage call in onPackageReady")
+          method = method.replace(callsite, callsite_add, 1)
+          ms = ms[:method_start] + method + ms[method_end:]
+          module.write_text(ms)
+          print("Installed unconditional Round34 package-ready markers and direct installer call")
 
           settings = Path("smali/com/hook/doubaoime/style/settings/SettingsActivity.smali")
           ss = settings.read_text()
@@ -127,7 +160,8 @@ jobs:
           test -s smali/com/hook/doubaoime/style/DrawTraceSettings.smali
           test -s smali/com/hook/doubaoime/style/KeyFillColorHook.smali
           test -s 'smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
-          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' smali/com/hook/doubaoime/style/DoubaoIMEStyleHook.smali
+          grep -q 'PACKAGE_READY_ENTER' smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
+          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
           grep -q 'DrawTraceSettings;->install(Landroid/app/Activity;)V' smali/com/hook/doubaoime/style/settings/SettingsActivity.smali
           java -cp 'lib/*' org.jf.smali.Main assemble smali -o classes.dex
           test -s classes.dex
@@ -140,7 +174,9 @@ jobs:
           test -s verify-smali/com/hook/doubaoime/style/KeyFillColorHook.smali
           grep -q 'REWRITE_BEFORE' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           test -s 'verify-smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
-          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-smali/com/hook/doubaoime/style/DoubaoIMEStyleHook.smali
+          grep -q 'PACKAGE_READY_ENTER' verify-smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
+          grep -q 'INSTALL_CALLSITE' verify-smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
+          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
           grep -q 'DrawTraceSettings;->install(Landroid/app/Activity;)V' verify-smali/com/hook/doubaoime/style/settings/SettingsActivity.smali
           grep -q 'COUNT_RECT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_TEXT10' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
@@ -166,7 +202,9 @@ jobs:
           grep -q 'com.hook.doubaoime.style.debug18' verify-debug-smali/com/hook/doubaoime/style/SwipeConfig.smali
           test -s verify-debug-smali/com/hook/doubaoime/style/ImageTraceHook.smali
           test -s verify-debug-smali/com/hook/doubaoime/style/GifTraceHook.smali
-          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-debug-smali/com/hook/doubaoime/style/DoubaoIMEStyleHook.smali
+          grep -q 'PACKAGE_READY_ENTER' verify-debug-smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
+          grep -q 'INSTALL_CALLSITE' verify-debug-smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
+          grep -q 'DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V' verify-debug-smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
           grep -q 'COUNT_RECT' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_TEXT10' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_TEXT9' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
