@@ -112,31 +112,31 @@ jobs:
               raise SystemExit("onPackageReady method end not found")
           method = ms[method_start:method_end]
 
-          entry = "    .registers 6\\n"
-          entry_add = entry + '\\n    const-string v0, "[DoubaoRound34] PACKAGE_READY_ENTER"\\n    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n'
+          entry = "    .registers 6\n"
+          entry_add = entry + '\n    const-string v0, "[DoubaoRound34] PACKAGE_READY_ENTER"\n    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\n'
           if method.count(entry) != 1:
               raise SystemExit("Expected one register declaration in onPackageReady")
           method = method.replace(entry, entry_add, 1)
 
-          first_gate = "    if-nez v0, :cond_a\\n"
-          first_add = first_gate + '    const-string v1, "[DoubaoRound34] FIRST_PACKAGE_FALSE"\\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n'
+          first_gate = "    if-nez v0, :cond_a\n"
+          first_add = first_gate + '    const-string v1, "[DoubaoRound34] FIRST_PACKAGE_FALSE"\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\n'
           if method.count(first_gate) != 1:
               raise SystemExit("Expected first-package gate in onPackageReady")
           method = method.replace(first_gate, first_add, 1)
-          first_label = "    :cond_a\\n"
-          first_label_add = first_label + '    const-string v1, "[DoubaoRound34] FIRST_PACKAGE_TRUE"\\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n'
+          first_label = "    :cond_a\n"
+          first_label_add = first_label + '    const-string v1, "[DoubaoRound34] FIRST_PACKAGE_TRUE"\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\n'
           if method.count(first_label) != 1:
               raise SystemExit("Expected first-package true branch in onPackageReady")
           method = method.replace(first_label, first_label_add, 1)
 
-          package_result = "    move-result-object v0\\n\\n    .line 15"
-          package_add = package_result.replace("    .line 15", '    const-string v1, "[DoubaoRound34] PACKAGE_READY name="\\n    invoke-virtual {v1, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;\\n    move-result-object v1\\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n\\n    .line 15')
+          package_result = "    move-result-object v0\n\n    .line 15"
+          package_add = package_result.replace("    .line 15", '    const-string v1, "[DoubaoRound34] PACKAGE_READY name="\n    invoke-virtual {v1, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;\n    move-result-object v1\n    invoke-static {v1}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\n\n    .line 15')
           if method.count(package_result) != 1:
               raise SystemExit("Expected package-name result in onPackageReady")
           method = method.replace(package_result, package_add, 1)
 
           callsite = "    invoke-virtual {v1, v0, p1}, Lcom/hook/doubaoime/style/DoubaoIMEStyleHook;->handlePackage(Ljava/lang/String;Ljava/lang/ClassLoader;)V"
-          callsite_add = '    const-string v2, "[DoubaoRound34] INSTALL_CALLSITE"\\n    invoke-static {v2}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\\n    invoke-static {p1}, Lcom/hook/doubaoime/style/DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V\\n' + callsite
+          callsite_add = '    const-string v2, "[DoubaoRound34] INSTALL_CALLSITE"\n    invoke-static {v2}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V\n    invoke-static {p1}, Lcom/hook/doubaoime/style/DrawTraceInstaller;->install(Ljava/lang/ClassLoader;)V\n' + callsite
           if method.count(callsite) != 1:
               raise SystemExit("Expected exactly one handlePackage call in onPackageReady")
           method = method.replace(callsite, callsite_add, 1)
