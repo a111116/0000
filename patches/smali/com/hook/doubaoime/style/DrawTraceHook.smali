@@ -133,6 +133,61 @@
 .method public beforeHookedMethod(Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;)V
     .locals 10
     :try_start_key
+    # Recolor opaque/semitransparent black text to the Nijing dark blue.
+    iget-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
+    const-string v1, "drawText10"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :check_shadow_channel
+
+    invoke-virtual {p1}, Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;->getArgs()[Ljava/lang/Object;
+    move-result-object v2
+    array-length v3, v2
+    const/16 v1, 0xa
+    if-ne v3, v1, :key_done
+
+    const/4 v1, 0x4
+    aget-object v4, v2, v1
+    instance-of v3, v4, Ljava/lang/Integer;
+    if-eqz v3, :key_done
+    check-cast v4, Ljava/lang/Integer;
+    invoke-virtual {v4}, Ljava/lang/Integer;->intValue()I
+    move-result v4
+    const v5, 0x00ffffff
+    and-int v6, v4, v5
+    if-nez v6, :key_done
+    # Keep the original alpha, replace only RGB with #263B5A.
+    const/high16 v5, -0x1000000
+    and-int v6, v4, v5
+    const v5, 0x00263b5a
+    or-int/2addr v6, v5
+    invoke-static {v6}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v9
+    const/4 v1, 0x4
+    aput-object v9, v2, v1
+    goto :key_done
+
+    :check_shadow_channel
+    # Soften the keyboard's actual XY shadow without changing its geometry.
+    iget-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
+    const-string v1, "drawXYAxisShadow"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :check_fill_round
+
+    invoke-virtual {p1}, Lcom/hook/doubaoime/style/xp/XC_MethodHook$MethodHookParam;->getArgs()[Ljava/lang/Object;
+    move-result-object v2
+    array-length v3, v2
+    const/16 v1, 0xb
+    if-ne v3, v1, :key_done
+    const/16 v1, 0x8
+    const v4, 0x26000000
+    invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v9
+    aput-object v9, v2, v1
+    goto :key_done
+
+    :check_fill_round
     iget-object v0, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
     const-string v1, "fillRectRound"
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -180,11 +235,11 @@
     if-ne v4, v7, :key_function
     const/16 v7, 0x247
     if-ne v5, v7, :key_right_function
-    const v8, -2960686
+    const v8, -2760724
     goto :key_store
 
     :key_right_function
-    const v8, -1513240
+    const v8, -1972241
     goto :key_store
 
     :key_function
