@@ -221,7 +221,7 @@
     instance-of v3, v6, Ljava/lang/Integer;
     if-eqz v3, :key_done
 
-    # Nijing resource palette: bg #F6F6F6, function #E8E8E8, enter #D2D2D2.
+    # Round38 palette: background #F6F6F6, function keys #E1E7EF, enter #D5DFEC.
     # Full keyboard background.
     const/4 v7, 0x0
     if-ne v4, v7, :key_enter
@@ -246,13 +246,13 @@
     # Left rail, right-side function rail, and three bottom function keys.
     const/16 v7, 0xd
     if-ne v4, v7, :key_right_rail
-    const v8, -1513240
+    const v8, -1972241
     goto :key_store
 
     :key_right_rail
     const/16 v7, 0x3d7
     if-ne v4, v7, :key_bottom
-    const v8, -1513240
+    const v8, -1972241
     goto :key_store
 
     :key_bottom
@@ -265,7 +265,7 @@
     const/16 v7, 0x33f
     if-ne v4, v7, :key_done
     :key_bottom_match
-    const v8, -1513240
+    const v8, -1972241
 
     :key_store
     invoke-static {v8}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
