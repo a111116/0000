@@ -62,7 +62,16 @@ jobs:
           POM
           # Use Maven Central directly; the previous third-party mirror stalled
           # before dependency resolution completed on GitHub-hosted runners.
-          mvn -B -ntp -f work/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy-dependencies -DoutputDirectory=lib
+          resolved=false
+          for attempt in 1 2 3 4 5; do
+            echo "Maven dependency resolution attempt $attempt/5"
+            if mvn -B -ntp -f work/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy-dependencies -DoutputDirectory=lib; then
+              resolved=true
+              break
+            fi
+            if [ "$attempt" -lt 5 ]; then sleep $((attempt * 15)); fi
+          done
+          test "$resolved" = true
           test -s work/lib/baksmali-2.5.2.jar
           test -s work/lib/smali-2.5.2.jar
           jar tf work/lib/baksmali-2.5.2.jar >/dev/null
