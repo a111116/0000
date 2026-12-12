@@ -172,7 +172,12 @@ jobs:
           test -s verify-smali/com/hook/doubaoime/style/GifTraceHook.smali
           test -s verify-smali/com/hook/doubaoime/style/DrawTraceSettings.smali
           test -s verify-smali/com/hook/doubaoime/style/KeyFillColorHook.smali
+          # Round39 skin patch must remain scoped to fillRectRound only.
           grep -q 'REWRITE_BEFORE' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'const v8, -1972241' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'const v8, -2760724' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          ! grep -q 'Recolor opaque/semitransparent black text' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          ! grep -q 'const v8, 0x26000000' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           test -s 'verify-smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
           grep -q 'PACKAGE_READY_ENTER' verify-smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
           grep -q 'INSTALL_CALLSITE' verify-smali/com/hook/doubaoime/style/DoubaoStyleModule.smali
@@ -248,12 +253,14 @@ jobs:
           {
             echo "BUILD: Original-identity round-trip test APK assembled successfully."
             echo "INCLUDED: opt-in draw trace hooks; per-channel cap is 100 records."
-            echo "NOT INCLUDED: Nijing visual skin/color patch."
+            echo "INCLUDED: Round39 fillRectRound key-background palette rewrite (Round26-scoped hook path)."
+            echo "SCOPE: fillRectRound only; no drawText10 text recolor or drawXYAxisShadow override."
             echo "SIGNATURE: temporary test key; not the release signing key."
             echo "CAUTION: This artifact shares the original package ID and cannot update the release-signed plugin."
           } > output/BUILD_STATUS.txt
           {
-            echo "BUILD: Side-by-side diagnostic clone assembled and signed."
+            echo "BUILD: Side-by-side Round39 visual-hook test clone assembled and signed."
+            echo "INCLUDED: Round39 fillRectRound key-background palette rewrite."
             echo "PACKAGE: com.hook.doubaoime.style.debug18"
             echo "SCOPE: com.bytedance.android.doubaoime"
             echo "PROVIDERS: module-specific authorities renamed for the debug package."
