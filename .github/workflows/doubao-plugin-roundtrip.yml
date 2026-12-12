@@ -105,6 +105,7 @@ jobs:
 
       - name: Overlay reviewed Smali patches and round-trip DEX
         run: |
+          set -x
           cd work
           if [ -d ../patches/smali ]; then
             cp -a ../patches/smali/. smali/
