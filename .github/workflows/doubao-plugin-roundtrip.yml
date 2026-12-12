@@ -270,7 +270,8 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-drawtrace-debug-TEST-ONLY.apk
           {
             echo "BUILD: Original-identity round-trip test APK assembled successfully."
-            echo "INCLUDED: opt-in draw trace hooks; each hook instance records up to 500 calls."\n            echo "DIAGNOSTICS: drawGif Movie/time/Rect arguments plus explicit GIF_RECT bounds."
+            echo "INCLUDED: opt-in draw trace hooks; each hook instance records up to 500 calls".
+            echo "DIAGNOSTICS: drawGif Movie/time/Rect arguments plus explicit GIF_RECT bounds."
             echo "INCLUDED: proven Round26 fillRectRound-only key-background palette rewrite."
             echo "SCOPE: fillRectRound only; no drawText10 text recolor or drawXYAxisShadow override."
             echo "SIGNATURE: temporary test key; not the release signing key."
@@ -278,7 +279,8 @@ jobs:
           } > output/BUILD_STATUS.txt
           {
             echo "BUILD: Side-by-side Round86 diagnostic test clone assembled and signed."
-            echo "INCLUDED: proven Round26 fillRectRound-only key-background palette rewrite."\n            echo "DIAGNOSTICS: drawGif Movie/time/Rect arguments plus explicit GIF_RECT bounds; per-hook cap 500."
+            echo "INCLUDED: proven Round26 fillRectRound-only key-background palette rewrite".
+            echo "DIAGNOSTICS: drawGif Movie/time/Rect arguments plus explicit GIF_RECT bounds; per-hook cap 500."
             echo "PACKAGE: com.hook.doubaoime.style.debug18"
             echo "SCOPE: com.bytedance.android.doubaoime"
             echo "PROVIDERS: module-specific authorities renamed for the debug package."
