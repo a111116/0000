@@ -409,6 +409,25 @@
     move-result-object v4
     invoke-static {v4}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
 
+    # Round86: emit an explicit, compact GIF destination rectangle.
+    iget-object v11, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
+    const-string v12, "drawGif"
+    invoke-virtual {v11, v12}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v12
+    if-eqz v12, :cond_gif_rect_done
+    const/4 v12, 0x2
+    aget-object v8, v5, v12
+    instance-of v12, v8, Landroid/graphics/Rect;
+    if-eqz v12, :cond_gif_rect_done
+    check-cast v8, Landroid/graphics/Rect;
+    invoke-virtual {v8}, Landroid/graphics/Rect;->flattenToString()Ljava/lang/String;
+    move-result-object v9
+    const-string v10, "[DoubaoDrawTrace] GIF_RECT "
+    invoke-virtual {v10, v9}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v10
+    invoke-static {v10}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    :cond_gif_rect_done
+
     # Emit compact Rect coordinates separately so LSPosed cannot truncate them.
     iget-object v11, p0, Lcom/hook/doubaoime/style/DrawTraceHook;->channel:Ljava/lang/String;
     const-string v12, "drawText9"
