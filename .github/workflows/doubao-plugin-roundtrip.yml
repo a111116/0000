@@ -174,8 +174,8 @@ jobs:
           test -s verify-smali/com/hook/doubaoime/style/KeyFillColorHook.smali
           # Round39 skin patch must remain scoped to fillRectRound only.
           grep -q 'REWRITE_BEFORE' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
-          grep -q 'const v8, -1972241' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
-          grep -q 'const v8, -2760724' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -Eqi 'const v8, (0xffe1e7ef|-1972241)' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -Eqi 'const v8, (0xffd5dfec|-2760724)' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           ! grep -q 'Recolor opaque/semitransparent black text' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           ! grep -q 'const v8, 0x26000000' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           test -s 'verify-smali/com/hook/doubaoime/style/DrawTraceSettings$1.smali'
