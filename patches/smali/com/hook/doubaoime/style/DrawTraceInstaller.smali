@@ -304,8 +304,43 @@
     const/4 v10, 0x0
     invoke-virtual/range {v4 .. v10}, Lcom/hook/doubaoime/style/HookTargets;->hookMethodByNameOrSignature(Ljava/lang/Class;Ljava/lang/String;Ljava/util/List;Lcom/hook/doubaoime/style/xp/XC_MethodHook;Ljava/lang/String;Z)Z
 
-    # Round35: skip ImageTraceHook. Round34 logs proved its verifier failure aborts the whole installer.
-    const-string v0, "[DoubaoRound35] IMAGE_TRACE_SKIPPED verifier-safe"
+    # Round84: reuse verifier-tested DrawTraceHook for observational drawImage tracing.
+    # Exact original KeyboardView signature: drawImage(Bitmap, Rect, Rect, int).
+    move-object v5, v3
+    const-string v6, "drawImage"
+    const/4 v7, 0x4
+    new-array v7, v7, [Ljava/lang/String;
+    const/4 v8, 0x0
+    const-string v9, "android.graphics.Bitmap"
+    aput-object v9, v7, v8
+    const/4 v8, 0x1
+    const-string v9, "android.graphics.Rect"
+    aput-object v9, v7, v8
+    const/4 v8, 0x2
+    aput-object v9, v7, v8
+    const/4 v8, 0x3
+    const-string v9, "int"
+    aput-object v9, v7, v8
+    invoke-static {v7}, Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
+    move-result-object v7
+    new-instance v8, Lcom/hook/doubaoime/style/DrawTraceHook;
+    const-string v9, "drawImage"
+    invoke-direct {v8, v9}, Lcom/hook/doubaoime/style/DrawTraceHook;-><init>(Ljava/lang/String;)V
+    const-string v9, "DoubaoDrawTrace"
+    const/4 v10, 0x0
+    invoke-virtual/range {v4 .. v10}, Lcom/hook/doubaoime/style/HookTargets;->hookMethodByNameOrSignature(Ljava/lang/Class;Ljava/lang/String;Ljava/util/List;Lcom/hook/doubaoime/style/xp/XC_MethodHook;Ljava/lang/String;Z)Z
+    move-result v11
+    if-eqz v11, :image_register_failed
+    const-string v0, "[DoubaoDrawTrace] REGISTER_OK drawImage"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    goto :image_register_logged
+    :image_register_failed
+    const-string v0, "[DoubaoDrawTrace] REGISTER_FAILED drawImage"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    :image_register_logged
+
+    # ImageTraceHook remains disabled; drawImage is traced through the verified shared hook.
+    const-string v0, "[DoubaoRound84] DRAWIMAGE_TRACE_SHARED_HOOK"
     invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
 
 
