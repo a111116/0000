@@ -330,6 +330,10 @@
     const-string v7, "drawImage"
     invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
+    if-nez v7, :cond_no_text_length
+    const-string v7, "drawGif"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v7
     if-eqz v7, :cond_text_length
     :cond_no_text_length
     const/4 v10, -0x1
@@ -362,6 +366,10 @@
     move-result v7
     if-nez v7, :cond_start_zero
     const-string v7, "drawImage"
+    invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v7
+    if-nez v7, :cond_start_zero
+    const-string v7, "drawGif"
     invoke-virtual {v4, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v7
     if-nez v7, :cond_start_zero
