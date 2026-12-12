@@ -220,6 +220,9 @@ jobs:
           rm -f rebuilt-debug/META-INF/*.RSA rebuilt-debug/META-INF/*.DSA rebuilt-debug/META-INF/*.EC rebuilt-debug/META-INF/*.SF rebuilt-debug/META-INF/MANIFEST.MF
           (cd rebuilt-debug && zip -qr -0 ../plugin-drawtrace-debug-unsigned.apk .)
           cd ..
+          test -s work/plugin-roundtrip-unsigned.apk
+          test -s work/plugin-drawtrace-debug-unsigned.apk
+          echo "ROUNDTRIP_DEX_AND_DEBUG_CLONE_ASSEMBLY=SUCCESS"
 
       - name: Install Android build tools
         run: |
