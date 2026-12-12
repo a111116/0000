@@ -182,7 +182,7 @@ jobs:
           test -s verify-smali/com/hook/doubaoime/style/GifTraceHook.smali
           test -s verify-smali/com/hook/doubaoime/style/DrawTraceSettings.smali
           test -s verify-smali/com/hook/doubaoime/style/KeyFillColorHook.smali
-          # Round39 skin patch must remain scoped to fillRectRound only.
+          # Round86 diagnostics; preserve the proven Round26 fillRectRound-only skin rewrite.
           grep -q 'REWRITE_BEFORE' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -Eqi '(e1e7ef|1972241|1e1811)' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -Eqi '(d5dfec|2760724|2a2014)' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
@@ -201,6 +201,8 @@ jobs:
           grep -q 'COUNT_FILL_ROUND' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_FILL_GRADIENT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'CAP reached for ' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'GIF_RECT' verify-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'drawGif' verify-smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
           mkdir -p rebuilt
           unzip -q plugin-original.apk -d rebuilt
           cp classes.dex rebuilt/classes.dex
@@ -224,6 +226,8 @@ jobs:
           grep -q 'COUNT_TEXT10' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_TEXT9' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
           grep -q 'COUNT_GRADIENT' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'GIF_RECT' verify-debug-smali/com/hook/doubaoime/style/DrawTraceHook.smali
+          grep -q 'drawGif' verify-debug-smali/com/hook/doubaoime/style/DrawTraceInstaller.smali
           grep -qx 'com.bytedance.android.doubaoime' rebuilt-debug/META-INF/xposed/scope.list
           grep -qx 'com.hook.doubaoime.style.DoubaoStyleModule' rebuilt-debug/META-INF/xposed/java_init.list
           cp classes-debug.dex rebuilt-debug/classes.dex
@@ -266,15 +270,15 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose output/doubao-plugin-drawtrace-debug-TEST-ONLY.apk
           {
             echo "BUILD: Original-identity round-trip test APK assembled successfully."
-            echo "INCLUDED: opt-in draw trace hooks; per-channel cap is 100 records."
-            echo "INCLUDED: Round39 fillRectRound key-background palette rewrite (Round26-scoped hook path)."
+            echo "INCLUDED: opt-in draw trace hooks; each hook instance records up to 500 calls."\n            echo "DIAGNOSTICS: drawGif Movie/time/Rect arguments plus explicit GIF_RECT bounds."
+            echo "INCLUDED: proven Round26 fillRectRound-only key-background palette rewrite."
             echo "SCOPE: fillRectRound only; no drawText10 text recolor or drawXYAxisShadow override."
             echo "SIGNATURE: temporary test key; not the release signing key."
             echo "CAUTION: This artifact shares the original package ID and cannot update the release-signed plugin."
           } > output/BUILD_STATUS.txt
           {
-            echo "BUILD: Side-by-side Round39 visual-hook test clone assembled and signed."
-            echo "INCLUDED: Round39 fillRectRound key-background palette rewrite."
+            echo "BUILD: Side-by-side Round86 diagnostic test clone assembled and signed."
+            echo "INCLUDED: proven Round26 fillRectRound-only key-background palette rewrite."\n            echo "DIAGNOSTICS: drawGif Movie/time/Rect arguments plus explicit GIF_RECT bounds; per-hook cap 500."
             echo "PACKAGE: com.hook.doubaoime.style.debug18"
             echo "SCOPE: com.bytedance.android.doubaoime"
             echo "PROVIDERS: module-specific authorities renamed for the debug package."
