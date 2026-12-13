@@ -304,6 +304,31 @@
     const/4 v10, 0x0
     invoke-virtual/range {v4 .. v10}, Lcom/hook/doubaoime/style/HookTargets;->hookMethodByNameOrSignature(Ljava/lang/Class;Ljava/lang/String;Ljava/util/List;Lcom/hook/doubaoime/style/xp/XC_MethodHook;Ljava/lang/String;Z)Z
 
+    # Round87: trace the actual asset-name lookup used by the native keyboard renderer.
+    move-object v5, v3
+    const-string v6, "getBitmapFromAssets"
+    const/4 v7, 0x1
+    new-array v7, v7, [Ljava/lang/String;
+    const/4 v8, 0x0
+    const-string v9, "java.lang.String"
+    aput-object v9, v7, v8
+    invoke-static {v7}, Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
+    move-result-object v7
+    new-instance v8, Lcom/hook/doubaoime/style/AssetLoadTraceHook;
+    invoke-direct {v8}, Lcom/hook/doubaoime/style/AssetLoadTraceHook;-><init>()V
+    const-string v9, "DoubaoAssetTrace"
+    const/4 v10, 0x0
+    invoke-virtual/range {v4 .. v10}, Lcom/hook/doubaoime/style/HookTargets;->hookMethodByNameOrSignature(Ljava/lang/Class;Ljava/lang/String;Ljava/util/List;Lcom/hook/doubaoime/style/xp/XC_MethodHook;Ljava/lang/String;Z)Z
+    move-result v11
+    if-eqz v11, :asset_register_failed
+    const-string v0, "[DoubaoAssetTrace] REGISTER_OK getBitmapFromAssets"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    goto :asset_register_logged
+    :asset_register_failed
+    const-string v0, "[DoubaoAssetTrace] REGISTER_FAILED getBitmapFromAssets"
+    invoke-static {v0}, Lcom/hook/doubaoime/style/xp/XposedBridge;->log(Ljava/lang/String;)V
+    :asset_register_logged
+
     # Round84: reuse verifier-tested DrawTraceHook for observational drawImage tracing.
     # Exact original KeyboardView signature: drawImage(Bitmap, Rect, Rect, int).
     move-object v5, v3
