@@ -39,8 +39,8 @@ jobs:
       - name: Decode APK resources and manifest
         run: |
           sudo apt-get update
-          sudo apt-get install -y apktool
-          apktool d -f -s '应用管家公签版1.81.apk' -o decoded-apk
+          sudo apt-get install -y apktool aapt
+          apktool d -f '应用管家公签版1.81.apk' -o decoded-apk
           aapt dump badging '应用管家公签版1.81.apk' > apk-badging.txt || true
           aapt dump permissions '应用管家公签版1.81.apk' > apk-permissions.txt || true
 
