@@ -1,0 +1,90 @@
+name: Analyze original hotspot APK
+
+on:
+  push:
+    branches:
+      - 'hotspot-switch/original'
+    paths:
+      - '.github/workflows/analyze-hotspot-apk.yml'
+      - '应用管家公签版1.81.apk'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout uploaded APK
+        uses: actions/checkout@v4
+        with:
+          ref: hotspot-switch/original
+
+      - name: Verify APK and basic metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK='应用管家公签版1.81.apk'
+          test -s "$APK"
+          echo "APK size: $(stat -c%s "$APK") bytes" | tee apk-metadata.txt
+          sha256sum "$APK" | tee -a apk-metadata.txt
+          file "$APK" | tee -a apk-metadata.txt
+          unzip -t "$APK" | tail -n 2 | tee -a apk-metadata.txt
+          unzip -l "$APK" > apk-contents.txt
+          grep -E 'classes[0-9]*\\.dex|AndroidManifest.xml|lib/armeabi-v7a|META-INF' apk-contents.txt | head -n 100 > apk-important-entries.txt || true
+
+      - name: Decode APK resources and manifest
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f -s '应用管家公签版1.81.apk' -o decoded-apk
+          aapt dump badging '应用管家公签版1.81.apk' > apk-badging.txt || true
+          aapt dump permissions '应用管家公签版1.81.apk' > apk-permissions.txt || true
+
+      - name: Extract HSAE hotspot references from DEX
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dex-strings
+          for dex in $(unzip -Z1 '应用管家公签版1.81.apk' | grep -E '^classes[0-9]*\\.dex$'); do
+            unzip -p '应用管家公签版1.81.apk' "$dex" | strings -a > "dex-strings/${dex}.txt"
+          done
+          grep -RniE 'com\\.hsae|IHaseWifiManager|ISystemSettingServices|IBINDER_SETTINGS_MANAGER|queryBinder|openWifiAP|closeWifiAP|getWifiApState|openWifiAPBySetting|setWifiApConfi|registerHaseWifiManager|WifiAp|Hotspot' dex-strings decoded-apk/smali* > hotspot-reference-hits.txt || true
+          grep -RniE 'com\\.hsae|IHaseWifiManager|ISystemSettingServices|IBINDER_SETTINGS_MANAGER|queryBinder|openWifiAP|closeWifiAP|getWifiApState|openWifiAPBySetting|setWifiApConfi|registerHaseWifiManager' decoded-apk/smali* > hsae-smali-hits.txt || true
+
+      - name: Create analysis report
+        shell: bash
+        run: |
+          {
+            echo '# Original APK static analysis'
+            echo
+            cat apk-metadata.txt
+            echo
+            echo '## Package / SDK / permissions'
+            cat apk-badging.txt || true
+            echo
+            cat apk-permissions.txt || true
+            echo
+            echo '## HSAE / hotspot references'
+            cat hotspot-reference-hits.txt || true
+            echo
+            echo '## Exact smali call-site candidates'
+            cat hsae-smali-hits.txt || true
+            echo
+            echo '## APK important entries'
+            cat apk-important-entries.txt || true
+          } > hotspot-analysis-report.md
+          mkdir -p hotspot-analysis
+          cp hotspot-analysis-report.md apk-metadata.txt apk-contents.txt apk-important-entries.txt apk-badging.txt apk-permissions.txt hotspot-analysis/ 2>/dev/null || true
+          cp hotspot-reference-hits.txt hsae-smali-hits.txt hotspot-analysis/
+          tar -czf hotspot-analysis/decoded-manifest-smali.tar.gz decoded-apk/AndroidManifest.xml decoded-apk/apktool.yml decoded-apk/smali* 2>/dev/null || true
+
+      - name: Upload analysis artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotspot-apk-analysis
+          path: hotspot-analysis/
+          retention-days: 14
