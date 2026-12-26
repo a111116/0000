@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.example.hsaehotspotdiag'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.example.hsaehotspotdiag'
+        minSdk 27
+        targetSdk 27
+        versionCode 1
+        versionName '0.1-diagnostic'
+    }
+}
