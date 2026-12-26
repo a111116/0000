@@ -1,6 +1,6 @@
 # HSAE Hotspot Diagnostic
 
-Target: Android 8.1 / API 27 / ARMv7 compatible.
+Target device: F9210A, Android 8.1 / API 27 / ARMv7.
 
 This diagnostic app tests the original HSAE Binder path only:
 1. ServiceManager.getService("com.hsae.auto.IBINDER_SETTINGS_MANAGER")
@@ -11,4 +11,4 @@ This diagnostic app tests the original HSAE Binder path only:
 
 It intentionally does not fall back to Android WifiManager hotspot APIs. It requests no privileged permissions because declaring signature/privileged permissions in a normal APK does not grant them.
 
-Build artifact is a debug APK. It is an experimental diagnostic, not a finished product. Verify read-only status first before testing hotspot toggle.
+The GitHub Actions workflow builds a debug APK using Android SDK platform 35; the app itself retains minSdk/targetSdk 27 settings for the Android 8.1 target. The APK is experimental, not a finished product. On the car head unit, first use only the read-only “connect and query status” action; do not toggle the hotspot until Binder access and state decoding are verified.
