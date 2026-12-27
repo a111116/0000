@@ -1,0 +1,53 @@
+name: Extract Autochips VDEX
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential zlib1g-dev git
+
+      - name: Download the uploaded VDEX
+        run: |
+          mkdir -p work/input work/output
+          curl -fL "https://raw.githubusercontent.com/a111116/0000/hotspot-switch/original/boot-mediatek-framework.vdex" -o work/input/boot-mediatek-framework.vdex
+          sha256sum work/input/boot-mediatek-framework.vdex
+          xxd -l 32 work/input/boot-mediatek-framework.vdex
+
+      - name: Build vdexExtractor
+        run: |
+          git clone --depth 1 https://github.com/anestisb/vdexExtractor.git work/vdexExtractor
+          cd work/vdexExtractor
+          ./make.sh gcc
+          ./bin/vdexExtractor -h
+
+      - name: Extract VDEX (normal and raw fallback)
+        shell: bash
+        run: |
+          set +e
+          work/vdexExtractor/bin/vdexExtractor -i work/input/boot-mediatek-framework.vdex -o work/output/normal -f --dis -l work/output/normal-disassembly.txt > work/output/normal.log 2>&1
+          echo "normal_exit=$?" >> work/output/status.txt
+          work/vdexExtractor/bin/vdexExtractor -i work/input/boot-mediatek-framework.vdex -o work/output/no-unquicken -f --no-unquicken --dis -l work/output/no-unquicken-disassembly.txt > work/output/no-unquicken.log 2>&1
+          echo "no_unquicken_exit=$?" >> work/output/status.txt
+          find work/output -maxdepth 3 -type f -printf '%p %s bytes\n' | sort > work/output/file-list.txt
+          grep -R -n -E 'IAtcWifiManager|AtcWifiManager|WifiServiceExt' work/output > work/output/autochips-hits.txt 2>/dev/null
+          true
+
+      - name: Upload extraction results
+        uses: actions/upload-artifact@v4
+        with:
+          name: autochips-vdex-analysis
+          path: work/output/
+          if-no-files-found: error
+          retention-days: 14
