@@ -29,6 +29,8 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/anestisb/vdexExtractor.git work/vdexExtractor
           cd work/vdexExtractor
+          # The upstream Makefile treats all compiler warnings as fatal; remove -Werror for modern GCC compatibility.
+          sed -i 's/-Werror//g' src/Makefile
           ./make.sh gcc
           ./bin/vdexExtractor -h
 
