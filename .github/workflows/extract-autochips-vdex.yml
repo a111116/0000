@@ -38,11 +38,12 @@ jobs:
         shell: bash
         run: |
           set +e
+          mkdir -p work/output/normal work/output/no-unquicken
           work/vdexExtractor/bin/vdexExtractor -i work/input/boot-mediatek-framework.vdex -o work/output/normal -f --dis -l work/output/normal-disassembly.txt > work/output/normal.log 2>&1
           echo "normal_exit=$?" >> work/output/status.txt
           work/vdexExtractor/bin/vdexExtractor -i work/input/boot-mediatek-framework.vdex -o work/output/no-unquicken -f --no-unquicken --dis -l work/output/no-unquicken-disassembly.txt > work/output/no-unquicken.log 2>&1
           echo "no_unquicken_exit=$?" >> work/output/status.txt
-          find work/output -maxdepth 3 -type f -printf '%p %s bytes\n' | sort > work/output/file-list.txt
+          find work/output -maxdepth 5 -type f -printf '%p %s bytes\n' | sort > work/output/file-list.txt
           grep -R -n -E 'IAtcWifiManager|AtcWifiManager|WifiServiceExt' work/output > work/output/autochips-hits.txt 2>/dev/null
           true
 
