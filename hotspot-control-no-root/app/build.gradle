@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.example.hotspotcontrol'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.example.hotspotcontrol'
+        minSdk 27
+        targetSdk 27
+        versionCode 1
+        versionName '1.0-no-root'
+    }
+}
