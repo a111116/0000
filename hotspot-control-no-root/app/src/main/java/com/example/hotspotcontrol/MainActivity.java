@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
         status = new TextView(this);
         status.setTextSize(16);
         status.setPadding(0, 28, 0, 24);
-        status.setText("无 Root 模式。优先尝试直接打开 WLAN 热点设置；若车机不支持，再打开系统热点设置。热点开关由你在系统页面手动操作。");
+        status.setText("无 Root 模式。优先使用已在本车机确认可解析的联发科 WLAN 热点入口；若无法启动，再尝试系统设置入口。热点开关由你在系统页面手动操作。");
         root.addView(status);
         Button open = new Button(this);
         open.setText("打开 WLAN 热点开关");
@@ -41,19 +41,19 @@ public class MainActivity extends Activity {
     }
 
     private void openHotspotSettings() {
-        // AOSP Settings exposes this OEM-style action for the Wi-Fi hotspot detail page.
-        Intent wifiTether = new Intent("com.android.settings.WIFI_TETHER_SETTINGS");
+        // Confirmed on this head unit: resolves to Settings$TetherWifiSettingsActivity.
+        Intent mediatekWifiTether = new Intent("mediatek.intent.action.WIFI_TETHER");
         try {
-            startActivity(wifiTether);
-            status.setText("已请求直接打开 WLAN 热点设置。请在系统页面确认并操作右上角开关。");
+            startActivity(mediatekWifiTether);
+            status.setText("已打开联发科 WLAN 热点设置。请在系统页面确认并操作右上角开关。");
             return;
         } catch (ActivityNotFoundException ignored) {
-            // Fall back to the broader tethering settings page.
+            // Continue with standard settings fallbacks only if the OEM activity cannot be started.
         }
 
         try {
             startActivity(new Intent("android.settings.TETHER_SETTINGS"));
-            status.setText("车机未提供 WLAN 热点直达入口，已打开热点和网络共享设置。请继续进入 WLAN 热点。");
+            status.setText("未能启动联发科热点页面，已尝试打开系统热点和网络共享设置。");
         } catch (ActivityNotFoundException first) {
             try {
                 startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
