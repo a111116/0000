@@ -1,0 +1,48 @@
+name: Decode car framework resources
+
+on:
+  push:
+    branches:
+      - 'hotspot-switch/diagnostic'
+    paths:
+      - '.github/workflows/decode-framework-resources.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hotspot-switch/diagnostic
+
+      - name: Install Android resource tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool aapt
+
+      - name: Decode framework resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s framework-res.apk
+          mkdir -p resource-analysis
+          sha256sum framework-res.apk | tee resource-analysis/metadata.txt
+          aapt dump badging framework-res.apk > resource-analysis/badging.txt 2>&1 || true
+          aapt dump resources framework-res.apk > resource-analysis/all-resources.txt
+          grep -ni -B 3 -A 8 -E 'config_mobile_hotspot_provision_app|config_wifi.*(ap|hotspot)|config_tether|config.*hotspot|config_wifi.*(available|support)' resource-analysis/all-resources.txt > resource-analysis/hotspot-resource-hits.txt || true
+          apktool d -f framework-res.apk -o decoded-framework
+          grep -Rni -B 3 -A 8 -E 'config_mobile_hotspot_provision_app|config_wifi.*(ap|hotspot)|config_tether|config.*hotspot|config_wifi.*(available|support)' decoded-framework/res > resource-analysis/decoded-resource-hits.txt || true
+          cp decoded-framework/res/values*/arrays.xml resource-analysis/ 2>/dev/null || true
+          cp decoded-framework/res/values*/bools.xml resource-analysis/ 2>/dev/null || true
+
+      - name: Upload resource analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: framework-resource-analysis
+          path: resource-analysis/
+          retention-days: 14
