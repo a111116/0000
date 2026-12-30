@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
 
 
     private void readHotspotState() {
-        StringBuilder out = new StringBuilder("热点状态读取（只读）\\n");
+        StringBuilder out = new StringBuilder("热点状态读取（只读）\n");
         try {
             WifiManager wifi = (WifiManager) getApplicationContext()
                 .getSystemService(WIFI_SERVICE);
@@ -115,8 +115,8 @@ public class MainActivity extends Activity {
             }
 
             int state = ((Number) value).intValue();
-            out.append("调用方法：").append(methodName).append("\\n");
-            out.append("原始状态值：").append(state).append("\\n");
+            out.append("调用方法：").append(methodName).append("\n");
+            out.append("原始状态值：").append(state).append("\n");
             switch (state) {
                 case 10: out.append("状态：正在关闭（DISABLING）"); break;
                 case 11: out.append("状态：已关闭（DISABLED）"); break;
@@ -130,10 +130,10 @@ public class MainActivity extends Activity {
             if (e.getCause() != null) cause = e.getCause();
             out.append("读取失败：").append(cause.getClass().getSimpleName());
             if (cause.getMessage() != null) {
-                out.append("\\n").append(cause.getMessage());
+                out.append("\n").append(cause.getMessage());
             }
         }
-        out.append("\\n未执行任何热点开关操作。");
+        out.append("\n未执行任何热点开关操作。");
         status.setText(out.toString());
     }
 
