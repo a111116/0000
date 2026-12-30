@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.net.wifi.WifiManager;
+import android.os.Handler;
+import android.os.Looper;
 import java.lang.reflect.Method;
 import android.net.Uri;
 import android.os.Bundle;
@@ -46,6 +48,11 @@ public class MainActivity extends Activity {
         root.addView(readState, new LinearLayout.LayoutParams(-1, -2));
         readState.setOnClickListener(v -> readHotspotState());
 
+        Button enableTest = new Button(this);
+        enableTest.setText("测试开启热点（会实际开启）");
+        root.addView(enableTest, new LinearLayout.LayoutParams(-1, -2));
+        enableTest.setOnClickListener(v -> testEnableHotspot());
+
         Button grant = new Button(this);
         grant.setText("打开本应用修改系统设置授权");
         root.addView(grant, new LinearLayout.LayoutParams(-1, -2));
@@ -59,7 +66,7 @@ public class MainActivity extends Activity {
         TextView note = new TextView(this);
         note.setTextSize(13);
         note.setPadding(0, 20, 0, 0);
-        note.setText("诊断只读取资源和权限状态，不会自动切换热点。");
+        note.setText("诊断功能不会自动切换热点；只有点击“测试开启热点”才会尝试开启。");
         root.addView(note);
         setContentView(root);
     }
@@ -135,6 +142,59 @@ public class MainActivity extends Activity {
         }
         out.append("\n未执行任何热点开关操作。");
         status.setText(out.toString());
+    }
+
+
+    private void testEnableHotspot() {
+        status.setText("正在尝试通过系统 WifiManager 开启热点……");
+        try {
+            WifiManager wifi = (WifiManager) getApplicationContext()
+                .getSystemService(WIFI_SERVICE);
+            if (wifi == null) throw new IllegalStateException("WifiManager 服务不可用");
+
+            Method getConfig = WifiManager.class.getMethod("getWifiApConfiguration");
+            Object config = getConfig.invoke(wifi);
+            if (config == null) {
+                status.setText("未能取得现有热点配置，已停止；没有发送开启请求。");
+                return;
+            }
+
+            Method setAp = WifiManager.class.getMethod(
+                "setWifiApEnabled",
+                Class.forName("android.net.wifi.WifiConfiguration"),
+                boolean.class
+            );
+            Object result = setAp.invoke(wifi, config, true);
+            status.setText("已调用 setWifiApEnabled(config, true)。返回值："
+                + result + "\\n等待系统更新热点状态……");
+
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    Method getState = WifiManager.class.getMethod("getWifiApState");
+                    int state = ((Number) getState.invoke(wifi)).intValue();
+                    String label;
+                    switch (state) {
+                        case 10: label = "正在关闭"; break;
+                        case 11: label = "已关闭"; break;
+                        case 12: label = "正在启动"; break;
+                        case 13: label = "已开启"; break;
+                        case 14: label = "启动失败"; break;
+                        default: label = "未知状态";
+                    }
+                    status.setText("开启请求返回：" + result
+                        + "\\n复查热点状态：" + state + "（" + label + "）");
+                } catch (Throwable e) {
+                    status.setText("开启请求返回：" + result
+                        + "\\n复查状态失败：" + e.getClass().getSimpleName()
+                        + (e.getMessage() == null ? "" : "\\n" + e.getMessage()));
+                }
+            }, 2500);
+        } catch (Throwable e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            status.setText("开启调用失败：" + cause.getClass().getSimpleName()
+                + (cause.getMessage() == null ? "" : "\\n" + cause.getMessage())
+                + "\\n请把完整错误发回；没有绕过系统权限。");
+        }
     }
 
     private void openWriteSettingsAccess() {
