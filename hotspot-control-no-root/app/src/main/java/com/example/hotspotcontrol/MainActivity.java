@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
             );
             Object result = setAp.invoke(wifi, config, true);
             status.setText("已调用 setWifiApEnabled(config, true)。返回值："
-                + result + "\\n等待系统更新热点状态……");
+                + result + "\n等待系统更新热点状态……");
 
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 try {
@@ -182,18 +182,18 @@ public class MainActivity extends Activity {
                         default: label = "未知状态";
                     }
                     status.setText("开启请求返回：" + result
-                        + "\\n复查热点状态：" + state + "（" + label + "）");
+                        + "\n复查热点状态：" + state + "（" + label + "）");
                 } catch (Throwable e) {
                     status.setText("开启请求返回：" + result
-                        + "\\n复查状态失败：" + e.getClass().getSimpleName()
-                        + (e.getMessage() == null ? "" : "\\n" + e.getMessage()));
+                        + "\n复查状态失败：" + e.getClass().getSimpleName()
+                        + (e.getMessage() == null ? "" : "\n" + e.getMessage()));
                 }
             }, 2500);
         } catch (Throwable e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();
             status.setText("开启调用失败：" + cause.getClass().getSimpleName()
-                + (cause.getMessage() == null ? "" : "\\n" + cause.getMessage())
-                + "\\n请把完整错误发回；没有绕过系统权限。");
+                + (cause.getMessage() == null ? "" : "\n" + cause.getMessage())
+                + "\n请把完整错误发回；没有绕过系统权限。");
         }
     }
 
