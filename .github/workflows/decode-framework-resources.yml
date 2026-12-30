@@ -40,6 +40,17 @@ jobs:
           cp decoded-framework/res/values*/arrays.xml resource-analysis/ 2>/dev/null || true
           cp decoded-framework/res/values*/bools.xml resource-analysis/ 2>/dev/null || true
 
+      - name: Decode enabled auto-generated overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -s framework-res__auto_generated_rro.apk ]; then
+            sha256sum framework-res__auto_generated_rro.apk > resource-analysis/overlay-metadata.txt
+            aapt dump resources framework-res__auto_generated_rro.apk > resource-analysis/overlay-all-resources.txt
+            apktool d -f framework-res__auto_generated_rro.apk -o decoded-overlay
+            grep -Rni -B 3 -A 8 -E 'config_mobile_hotspot_provision_app|config_wifi.*(ap|hotspot)|config_tether|config.*hotspot' decoded-overlay/res > resource-analysis/overlay-hotspot-hits.txt || true
+          fi
+
       - name: Upload resource analysis
         uses: actions/upload-artifact@v4
         with:
