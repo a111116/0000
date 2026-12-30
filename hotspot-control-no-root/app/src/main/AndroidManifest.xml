@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="车机热点控制" android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
