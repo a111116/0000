@@ -146,26 +146,21 @@ public class MainActivity extends Activity {
 
 
     private void testEnableHotspot() {
-        status.setText("正在尝试通过系统 WifiManager 开启热点……");
+        status.setText("正在尝试通过系统 WifiManager 请求开启热点（不读取已保存配置）……");
         try {
             WifiManager wifi = (WifiManager) getApplicationContext()
                 .getSystemService(WIFI_SERVICE);
             if (wifi == null) throw new IllegalStateException("WifiManager 服务不可用");
 
-            Method getConfig = WifiManager.class.getMethod("getWifiApConfiguration");
-            Object config = getConfig.invoke(wifi);
-            if (config == null) {
-                status.setText("未能取得现有热点配置，已停止；没有发送开启请求。");
-                return;
-            }
-
+            // Pass null so the privileged system service can use its own stored
+            // hotspot configuration. The app never reads or changes that config.
             Method setAp = WifiManager.class.getMethod(
                 "setWifiApEnabled",
                 Class.forName("android.net.wifi.WifiConfiguration"),
                 boolean.class
             );
-            Object result = setAp.invoke(wifi, config, true);
-            status.setText("已调用 setWifiApEnabled(config, true)。返回值："
+            Object result = setAp.invoke(wifi, new Object[] { null, true });
+            status.setText("已调用 setWifiApEnabled(null, true)。返回值："
                 + result + "\n等待系统更新热点状态……");
 
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
@@ -184,16 +179,17 @@ public class MainActivity extends Activity {
                     status.setText("开启请求返回：" + result
                         + "\n复查热点状态：" + state + "（" + label + "）");
                 } catch (Throwable e) {
+                    Throwable cause = e.getCause() == null ? e : e.getCause();
                     status.setText("开启请求返回：" + result
-                        + "\n复查状态失败：" + e.getClass().getSimpleName()
-                        + (e.getMessage() == null ? "" : "\n" + e.getMessage()));
+                        + "\n复查状态失败：" + cause.getClass().getSimpleName()
+                        + (cause.getMessage() == null ? "" : "\n" + cause.getMessage()));
                 }
             }, 2500);
         } catch (Throwable e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();
             status.setText("开启调用失败：" + cause.getClass().getSimpleName()
                 + (cause.getMessage() == null ? "" : "\n" + cause.getMessage())
-                + "\n请把完整错误发回；没有绕过系统权限。");
+                + "\n本次未读取或修改已保存热点配置；未绕过系统权限。");
         }
     }
 
