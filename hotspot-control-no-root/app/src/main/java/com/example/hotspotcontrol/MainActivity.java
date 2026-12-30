@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
+import android.net.wifi.WifiManager;
+import java.lang.reflect.Method;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -38,6 +40,11 @@ public class MainActivity extends Activity {
         check.setText("检查热点权限条件");
         root.addView(check, new LinearLayout.LayoutParams(-1, -2));
         check.setOnClickListener(v -> checkEnvironment());
+
+        Button readState = new Button(this);
+        readState.setText("读取当前热点状态（只读）");
+        root.addView(readState, new LinearLayout.LayoutParams(-1, -2));
+        readState.setOnClickListener(v -> readHotspotState());
 
         Button grant = new Button(this);
         grant.setText("打开本应用修改系统设置授权");
@@ -81,6 +88,52 @@ public class MainActivity extends Activity {
             out.append("异常：").append(e.getClass().getSimpleName()).append("\n");
         }
         out.append("包名：").append(getPackageName());
+        status.setText(out.toString());
+    }
+
+
+    private void readHotspotState() {
+        StringBuilder out = new StringBuilder("热点状态读取（只读）\\n");
+        try {
+            WifiManager wifi = (WifiManager) getApplicationContext()
+                .getSystemService(WIFI_SERVICE);
+            if (wifi == null) {
+                status.setText(out.append("失败：WifiManager 服务不可用").toString());
+                return;
+            }
+
+            Object value;
+            String methodName;
+            try {
+                Method method = WifiManager.class.getMethod("getWifiApState");
+                value = method.invoke(wifi);
+                methodName = "getWifiApState";
+            } catch (NoSuchMethodException missing) {
+                Method method = WifiManager.class.getMethod("getWifiApEnabledState");
+                value = method.invoke(wifi);
+                methodName = "getWifiApEnabledState";
+            }
+
+            int state = ((Number) value).intValue();
+            out.append("调用方法：").append(methodName).append("\\n");
+            out.append("原始状态值：").append(state).append("\\n");
+            switch (state) {
+                case 10: out.append("状态：正在关闭（DISABLING）"); break;
+                case 11: out.append("状态：已关闭（DISABLED）"); break;
+                case 12: out.append("状态：正在启动（ENABLING）"); break;
+                case 13: out.append("状态：已开启（ENABLED）"); break;
+                case 14: out.append("状态：启动失败（FAILED）"); break;
+                default: out.append("状态：未知状态值");
+            }
+        } catch (Throwable e) {
+            Throwable cause = e;
+            if (e.getCause() != null) cause = e.getCause();
+            out.append("读取失败：").append(cause.getClass().getSimpleName());
+            if (cause.getMessage() != null) {
+                out.append("\\n").append(cause.getMessage());
+            }
+        }
+        out.append("\\n未执行任何热点开关操作。");
         status.setText(out.toString());
     }
 
