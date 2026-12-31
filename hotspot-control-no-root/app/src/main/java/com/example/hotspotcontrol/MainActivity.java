@@ -112,9 +112,24 @@ public class MainActivity extends Activity {
         readState.setOnClickListener(v -> readHotspotState());
 
         Button enableTest = new Button(this);
-        enableTest.setText("一键开关热点（原厂共享接口）");
-        root.addView(enableTest, new LinearLayout.LayoutParams(-1, -2));
+        enableTest.setText("一键开关热点");
+        enableTest.setTextSize(23);
+        enableTest.setAllCaps(false);
+        enableTest.setMinHeight(dp(82));
+        enableTest.setPadding(dp(18), dp(14), dp(18), dp(14));
+        LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(-1, dp(88));
+        toggleParams.bottomMargin = dp(10);
+        root.addView(enableTest, toggleParams);
         enableTest.setOnClickListener(v -> toggleHotspotByTethering());
+
+        Button home = new Button(this);
+        home.setText("返回车机主页桌面");
+        home.setTextSize(18);
+        home.setAllCaps(false);
+        LinearLayout.LayoutParams homeParams = new LinearLayout.LayoutParams(-1, dp(64));
+        homeParams.bottomMargin = dp(14);
+        root.addView(home, homeParams);
+        home.setOnClickListener(v -> returnToHomeScreen());
 
         Button grant = new Button(this);
         grant.setText("打开本应用修改系统设置授权");
@@ -336,6 +351,22 @@ public class MainActivity extends Activity {
             status.setText("开启调用失败：" + cause.getClass().getSimpleName()
                 + (cause.getMessage() == null ? "" : "\n" + cause.getMessage())
                 + "\n本次未读取或修改已保存热点配置；未绕过系统权限。");
+        }
+    }
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void returnToHomeScreen() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(home);
+        } catch (Throwable e) {
+            status.setText("返回车机主页失败：" + e.getClass().getSimpleName()
+                + (e.getMessage() == null ? "" : "\\n" + e.getMessage()));
         }
     }
 
