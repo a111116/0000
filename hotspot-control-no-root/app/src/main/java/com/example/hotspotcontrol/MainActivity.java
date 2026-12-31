@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.net.wifi.WifiManager;
+import android.net.ConnectivityManager;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.reflect.Method;
@@ -49,9 +50,9 @@ public class MainActivity extends Activity {
         readState.setOnClickListener(v -> readHotspotState());
 
         Button enableTest = new Button(this);
-        enableTest.setText("测试开启热点（会实际开启）");
+        enableTest.setText("一键开关热点（原厂共享接口）");
         root.addView(enableTest, new LinearLayout.LayoutParams(-1, -2));
-        enableTest.setOnClickListener(v -> testEnableHotspot());
+        enableTest.setOnClickListener(v -> toggleHotspotByTethering());
 
         Button grant = new Button(this);
         grant.setText("打开本应用修改系统设置授权");
@@ -144,6 +145,75 @@ public class MainActivity extends Activity {
         status.setText(out.toString());
     }
 
+
+    // Reproduce the OEM TetherWifiSettings path: ConnectivityManager.startTethering(0, true, callback, handler).
+    // A null callback is accepted by AOSP ConnectivityManager; it still wraps a ResultReceiver internally.
+    // Reflection keeps this app buildable against the ordinary SDK where this API may be hidden.
+    private void toggleHotspotByTethering() {
+        try {
+            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (wifi == null || cm == null) throw new IllegalStateException("系统 Wi-Fi/Connectivity 服务不可用");
+
+            Method getState = WifiManager.class.getMethod("getWifiApState");
+            int state = ((Number) getState.invoke(wifi)).intValue();
+
+            if (state == 13) {
+                Method stop = ConnectivityManager.class.getMethod("stopTethering", int.class);
+                stop.invoke(cm, 0);
+                status.setText("已向系统发送关闭 Wi-Fi 热点请求（stopTethering(0)）。正在复查状态……");
+                verifyTetheringState(wifi, "关闭");
+                return;
+            }
+            if (state == 12) {
+                status.setText("热点正在启动，请稍候；本次不重复发送开启请求。");
+                verifyTetheringState(wifi, "启动");
+                return;
+            }
+            if (state == 10) {
+                status.setText("热点正在关闭，请稍候；本次不重复发送开启请求。");
+                verifyTetheringState(wifi, "关闭");
+                return;
+            }
+
+            Class<?> callbackClass = Class.forName(
+                "android.net.ConnectivityManager$OnStartTetheringCallback");
+            Method start = ConnectivityManager.class.getMethod(
+                "startTethering", int.class, boolean.class, callbackClass, Handler.class);
+            start.invoke(cm, 0, true, null, new Handler(Looper.getMainLooper()));
+            status.setText("已向系统发送开启 Wi-Fi 热点请求（startTethering(0, true, ...)）。正在复查状态……");
+            verifyTetheringState(wifi, "开启");
+        } catch (Throwable e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            status.setText("原厂共享接口调用失败：" + cause.getClass().getSimpleName()
+                + (cause.getMessage() == null ? "" : "\n" + cause.getMessage())
+                + "\n没有改动热点配置，也没有使用 Root。");
+        }
+    }
+
+    private void verifyTetheringState(WifiManager wifi, String action) {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try {
+                Method getState = WifiManager.class.getMethod("getWifiApState");
+                int state = ((Number) getState.invoke(wifi)).intValue();
+                String label;
+                switch (state) {
+                    case 10: label = "正在关闭"; break;
+                    case 11: label = "已关闭"; break;
+                    case 12: label = "正在启动"; break;
+                    case 13: label = "已开启"; break;
+                    case 14: label = "启动失败"; break;
+                    default: label = "未知状态";
+                }
+                status.setText("已发送" + action + "请求。\n热点状态：" + state + "（" + label + "）");
+            } catch (Throwable e) {
+                Throwable cause = e.getCause() == null ? e : e.getCause();
+                status.setText("已发送" + action + "请求，但复查状态失败："
+                    + cause.getClass().getSimpleName()
+                    + (cause.getMessage() == null ? "" : "\n" + cause.getMessage()));
+            }
+        }, 3000);
+    }
 
     private void testEnableHotspot() {
         status.setText("正在尝试通过系统 WifiManager 请求开启热点（不读取已保存配置）……");
