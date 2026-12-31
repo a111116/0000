@@ -93,7 +93,6 @@ public class MainActivity extends Activity {
         status.setTextSize(15);
         status.setPadding(0, 24, 0, 20);
         status.setText("无 Root 诊断版。先检查系统资源与修改系统设置权限；原有热点设置入口保持不变。");
-        root.addView(status);
 
         hotspotStateView = new TextView(this);
         hotspotStateView.setTextSize(18);
@@ -120,6 +119,8 @@ public class MainActivity extends Activity {
         homeParams.bottomMargin = dp(14);
         root.addView(home, homeParams);
         home.setOnClickListener(v -> returnToHomeScreen());
+
+        root.addView(status);
 
         Button check = new Button(this);
         check.setText("检查热点权限条件");
