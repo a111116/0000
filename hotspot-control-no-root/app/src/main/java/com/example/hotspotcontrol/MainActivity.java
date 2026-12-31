@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         TextView note = new TextView(this);
         note.setTextSize(13);
         note.setPadding(0, 20, 0, 0);
-        note.setText("诊断功能不会自动切换热点；只有点击“测试开启热点”才会尝试开启。");
+        note.setText("点击上方按钮会按当前热点状态执行开启或关闭；不会读取或修改已保存的热点配置。");
         root.addView(note);
         setContentView(root);
     }
