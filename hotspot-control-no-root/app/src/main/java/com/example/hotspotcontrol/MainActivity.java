@@ -2,6 +2,8 @@ package com.example.hotspotcontrol;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
@@ -21,6 +23,58 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private TextView status;
+    private TextView hotspotStateView;
+    private boolean hotspotReceiverRegistered;
+
+    private final BroadcastReceiver hotspotStateReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (intent != null && "android.net.wifi.WIFI_AP_STATE_CHANGED".equals(intent.getAction())) {
+                refreshHotspotStatus("收到系统热点状态广播");
+            }
+        }
+    };
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (!hotspotReceiverRegistered) {
+            IntentFilter filter = new IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED");
+            registerReceiver(hotspotStateReceiver, filter);
+            hotspotReceiverRegistered = true;
+        }
+        refreshHotspotStatus("页面恢复");
+    }
+
+    @Override protected void onPause() {
+        if (hotspotReceiverRegistered) {
+            unregisterReceiver(hotspotStateReceiver);
+            hotspotReceiverRegistered = false;
+        }
+        super.onPause();
+    }
+
+    private String hotspotStateLabel(int state) {
+        switch (state) {
+            case 10: return "正在关闭";
+            case 11: return "已关闭";
+            case 12: return "正在启动";
+            case 13: return "已开启";
+            case 14: return "启动失败";
+            default: return "未知状态（" + state + "）";
+        }
+    }
+
+    private void refreshHotspotStatus(String source) {
+        if (hotspotStateView == null) return;
+        try {
+            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            Method method = WifiManager.class.getMethod("getWifiApState");
+            int state = ((Number) method.invoke(wifi)).intValue();
+            hotspotStateView.setText("当前热点状态：" + hotspotStateLabel(state));
+        } catch (Throwable e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            hotspotStateView.setText("当前热点状态：读取失败（" + cause.getClass().getSimpleName() + "）");
+        }
+    }
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -39,6 +93,12 @@ public class MainActivity extends Activity {
         status.setPadding(0, 24, 0, 20);
         status.setText("无 Root 诊断版。先检查系统资源与修改系统设置权限；原有热点设置入口保持不变。");
         root.addView(status);
+
+        hotspotStateView = new TextView(this);
+        hotspotStateView.setTextSize(18);
+        hotspotStateView.setPadding(0, 4, 0, 20);
+        hotspotStateView.setText("当前热点状态：正在读取……");
+        root.addView(hotspotStateView);
 
         Button check = new Button(this);
         check.setText("检查热点权限条件");
@@ -164,6 +224,7 @@ public class MainActivity extends Activity {
                 Method stop = ConnectivityManager.class.getMethod("stopTethering", int.class);
                 stop.invoke(cm, 0);
                 status.setText("已向系统发送关闭 Wi-Fi 热点请求（stopTethering(0)）。正在复查状态……");
+                refreshHotspotStatus("关闭请求已发送");
                 verifyTetheringState(wifi, "关闭");
                 return;
             }
@@ -195,6 +256,7 @@ public class MainActivity extends Activity {
                 .build();
             start.invoke(cm, 0, true, callback, new Handler(Looper.getMainLooper()));
             status.setText("已向系统发送开启 Wi-Fi 热点请求（startTethering(0, true, ...)）。正在复查状态……");
+            refreshHotspotStatus("开启请求已发送");
             verifyTetheringState(wifi, "开启");
         } catch (Throwable e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();
