@@ -31,3 +31,4 @@ jobs:
           name: hotspot-control-no-root-debug
           path: hotspot-control-no-root/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+# Rebuild after live hotspot state synchronization update.
