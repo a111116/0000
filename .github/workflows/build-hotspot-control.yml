@@ -1,0 +1,33 @@
+name: Build hotspot control APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hotspot-switch/diagnostic
+    paths:
+      - "hotspot-control-no-root/**"
+      - ".github/workflows/build-hotspot-control.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: hotspot-control-no-root
+        run: gradle --no-daemon assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotspot-control-no-root-debug
+          path: hotspot-control-no-root/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
