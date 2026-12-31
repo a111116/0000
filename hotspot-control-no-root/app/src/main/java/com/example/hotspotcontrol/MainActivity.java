@@ -101,16 +101,6 @@ public class MainActivity extends Activity {
         hotspotStateView.setText("当前热点状态：正在读取……");
         root.addView(hotspotStateView);
 
-        Button check = new Button(this);
-        check.setText("检查热点权限条件");
-        root.addView(check, new LinearLayout.LayoutParams(-1, -2));
-        check.setOnClickListener(v -> checkEnvironment());
-
-        Button readState = new Button(this);
-        readState.setText("读取当前热点状态（只读）");
-        root.addView(readState, new LinearLayout.LayoutParams(-1, -2));
-        readState.setOnClickListener(v -> readHotspotState());
-
         Button enableTest = new Button(this);
         enableTest.setText("一键开关热点");
         enableTest.setTextSize(23);
@@ -130,6 +120,16 @@ public class MainActivity extends Activity {
         homeParams.bottomMargin = dp(14);
         root.addView(home, homeParams);
         home.setOnClickListener(v -> returnToHomeScreen());
+
+        Button check = new Button(this);
+        check.setText("检查热点权限条件");
+        root.addView(check, new LinearLayout.LayoutParams(-1, -2));
+        check.setOnClickListener(v -> checkEnvironment());
+
+        Button readState = new Button(this);
+        readState.setText("读取当前热点状态（只读）");
+        root.addView(readState, new LinearLayout.LayoutParams(-1, -2));
+        readState.setOnClickListener(v -> readHotspotState());
 
         Button grant = new Button(this);
         grant.setText("打开本应用修改系统设置授权");
