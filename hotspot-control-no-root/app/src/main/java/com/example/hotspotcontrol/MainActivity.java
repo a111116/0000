@@ -10,6 +10,7 @@ import android.net.ConnectivityManager;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.reflect.Method;
+import com.android.dx.stock.ProxyBuilder;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -147,8 +148,9 @@ public class MainActivity extends Activity {
 
 
     // Reproduce the OEM TetherWifiSettings path: ConnectivityManager.startTethering(0, true, callback, handler).
-    // A null callback is accepted by AOSP ConnectivityManager; it still wraps a ResultReceiver internally.
-    // Reflection keeps this app buildable against the ordinary SDK where this API may be hidden.
+    // This head unit explicitly rejects a null OnStartTetheringCallback.
+    // DexMaker creates a runtime subclass because the callback type is hidden from the normal SDK.
+    // Reflection keeps the OEM API call compatible with the ordinary SDK.
     private void toggleHotspotByTethering() {
         try {
             WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
@@ -180,7 +182,18 @@ public class MainActivity extends Activity {
                 "android.net.ConnectivityManager$OnStartTetheringCallback");
             Method start = ConnectivityManager.class.getMethod(
                 "startTethering", int.class, boolean.class, callbackClass, Handler.class);
-            start.invoke(cm, 0, true, null, new Handler(Looper.getMainLooper()));
+            Object callback = ProxyBuilder.forClass(callbackClass)
+                .dexCache(getCodeCacheDir())
+                .handler((proxy, method, args) -> {
+                    String name = method.getName();
+                    if ("toString".equals(name)) return "HotspotControlTetherCallback";
+                    if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                    if ("equals".equals(name)) return proxy == (args == null ? null : args[0]);
+                    // OEM callback methods onTetheringStarted/onTetheringFailed return void.
+                    return null;
+                })
+                .build();
+            start.invoke(cm, 0, true, callback, new Handler(Looper.getMainLooper()));
             status.setText("已向系统发送开启 Wi-Fi 热点请求（startTethering(0, true, ...)）。正在复查状态……");
             verifyTetheringState(wifi, "开启");
         } catch (Throwable e) {
